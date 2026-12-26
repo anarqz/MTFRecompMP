@@ -47,14 +47,13 @@ import parts  # noqa: E402
 
 MOD_ID = "mtfmp"
 GAME_ID = "mtfrecompmp"          # at Infinity
-# The App ID of the mod's app on Infinity's site, app_mtfrecompmp_...: no secret. The game's id alone does for infinity-dev,
-# not for Infinity: release.py makes no release with it.
-APP_ID = GAME_ID
+# The App ID of the mod's app on Infinity's site: no secret. (The game's id alone does for infinity-dev, not for Infinity.)
+APP_ID = "app_mtfrecompmp_84bbec86b8d90c90774f7d15"
 MOD_NAME = "MTFRecompMP"
 MOD_REPO = "InfinityMP/MTFRecompMP"   # the updater's GitHub repo
 RUNTIME_NAME = "mtf-recompiled"
 ENV = "MTFMP"
-PRODUCT = [*modcore.product_defines(id=MOD_ID, name=MOD_NAME, repo=MOD_REPO, env=ENV, runtime=RUNTIME_NAME, game=GAME_ID),
+PRODUCT = [*modcore.product_defines(id=MOD_ID, game=GAME_ID),
            *parts.defines(id=MOD_ID, name=MOD_NAME, repo=MOD_REPO, env=ENV), f'-D{ENV}_APP_ID="{APP_ID}"']
 
 SOURCES = [
@@ -80,8 +79,8 @@ WARN = ["-Wall", "-Wextra", "-Werror", "-std=c11"]
 INCLUDE = ["-I", str(SRC), "-I", str(modcore.SRC), "-I", str(SDK / "include"), "-I", str(SDK / "parts" / "include")]
 # What is taken of the mod core: the seat server's client, and the system layer under it
 SEAT_CLIENT = {
-    "windows": (["seatapi.c", "plat_win.c", "plat_http_win.c", "plat_files_win.c", "plat_secret_win.c"], ["-lws2_32", "-lwinhttp", "-lcrypt32"]),
-    "linux": (["seatapi.c", "plat_posix.c", "plat_http_posix.c", "plat_files_posix.c", "plat_secret_posix.c"], ["-lpthread", "-ldl"]),
+    "windows": (["seatapi.c", "plat_win.c", "plat_http_win.c", "plat_secret_win.c"], ["-lws2_32", "-lwinhttp", "-lcrypt32"]),
+    "linux": (["seatapi.c", "plat_posix.c", "plat_http_posix.c", "plat_secret_posix.c"], ["-lpthread", "-ldl"]),
 }
 # Infinity's library: Rust's target, how cargo names it, and the file in the mod's folder. Not in plugin/: the runtime
 # loads whatever is in there as a plugin.
@@ -201,7 +200,7 @@ def check_and_merge_catalogs(out_i18n: pathlib.Path | None = None):
         if k in en and en[k] != val:
             faults.append(f"en.json: {k} differs from source ({en[k]!r} != {val!r})")
 
-    langs = modcore.CATALOG_LANGS
+    langs = sorted(p.stem for p in (SDK / "parts" / "texts").glob("*.json"))
     for p in sorted(I18N.glob("*.json")):
         lang = p.stem
         if lang not in langs:

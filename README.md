@@ -9,7 +9,7 @@ community servers listed by Beholder. Part of [InfinityMP](https://github.com/In
    loads mods) and set it up with your own copy of the game.
 2. Download `mtfmp-mod-<version>.zip` from [Releases](https://github.com/InfinityMP/MTFRecompMP/releases) and extract it into
    mtf-recompiled's `mods` folder. Enable MTFRecompMP in the mods menu.
-3. In the mod's menu, create your gamertag and choose a server.
+3. Started from the Infinity Launcher you are signed in already. Without it, sign in once with Discord on the mod's Account page.
 4. Go online from the game's own menu.
 
 The mod updates itself (Stable or Alpha channel).
