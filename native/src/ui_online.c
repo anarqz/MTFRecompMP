@@ -111,13 +111,17 @@ static void policy_part(const MtfUiBuilder *b, const OwnView *v) {
 
 // A server with name-and-PIN accounts of its own
 static void own_part(const MtfUiBuilder *b, const char *server) {
-    static char name[SEATAPI_NAME_MAX + 1], pin[SEATAPI_PIN_LEN + 1];
+    static char name[SEATAPI_NAME_MAX + 1], pin[SEATAPI_PIN_LEN + 1], typed_for[256];
     static int leaving;
     OwnAccount a;
     OwnView v;
     own_read(server, &a);
     own_view(server, &v);
-    if (b->opened) name[0] = 0, pin[0] = 0, leaving = 0;
+    if (b->opened || strcmp(typed_for, server)) {   // what was typed for one server never goes to another
+        name[0] = 0, leaving = 0;
+        memset(pin, 0, sizeof pin);
+        snprintf(typed_for, sizeof typed_for, "%s", server);
+    }
     heading(b, T(K("mtfmp.own.title", "Your gamertag on this server")));
     if (!a.name[0] || !a.pin[0]) {
         b->text(b, MTF_UI_TONE_NORMAL, T(K("mtfmp.own.about", "This server has accounts of its own. Don't use your Infinity PIN here.")));
