@@ -21,6 +21,8 @@
 - A gamertag and PIN that you have on the official server are found again when the server moves, and also when you go back
   to an earlier version. When you sign out, they are forgotten under every address the server had. (Not
   while the list has the old address too, as a server of its own. But nobody is signed in with them by the mod itself.)
+- When you change your account or server just as the game goes online, the game waits for the new one, instead of an attempt
+  that the server turns down.
 - Server: unchanged but for its version.
 
 ## 0.3.1

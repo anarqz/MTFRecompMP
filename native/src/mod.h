@@ -144,6 +144,7 @@ void seat_stop(void);
 void seat_exit(void);
 int seat_apply(void);           // the settings or the account changed: 1 a new seat is asked for, 0 nothing to do, -1 not now
 int seat_ticket_wait(int ms);
+void seat_settle(int ms);
 int seat_gamertag(char *out, size_t cap);
 enum { SEAT_NONE, SEAT_WAITING, SEAT_SEATED, SEAT_REFUSED, SEAT_NO_PLAYER };   // NO_PLAYER: nobody is signed in
 int seat_status(char *base, size_t bcap, char *name, size_t ncap, char *why, size_t wcap);

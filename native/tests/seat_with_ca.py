@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/anarqz/MTFRecompMP
 # Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow (AGPL-3.0-or-later + ADDITIONAL-TERMS.md)
-"""Wraps npln/mod-core/tests/fake_seat.py so GET /seat/v1/status includes a test lobbyCa PEM.
+"""Wraps npln/mod-core/tests/fake_seat.py so GET /seat/v1/status includes a test lobbyCa PEM, and adds
+POST /test/v1/hold {on}: while it is on, nobody who gives a seat back is answered (for 8 s at most). It says how many wait.
 
 usage: python -I seat_with_ca.py <fake_seat.py> <portfile>
 """
 import base64
 import importlib.util
 import sys
+import time
 
 DER = bytes([0x30, 0x82, 0x01, 0x0B, 0xCA, 0xFE, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06])
 PEM = "-----BEGIN CERTIFICATE-----\n" + base64.b64encode(DER).decode() + "\n-----END CERTIFICATE-----\n"
@@ -29,5 +31,27 @@ def send_with_ca(self, status, body=None, headers=None):
 
 
 fake.Handler.send = send_with_ca
+post, delete = fake.Handler.do_POST, fake.Handler.do_DELETE
+hold = {"on": False, "waiting": 0}
+
+
+def post_or_hold(self):
+    if self.path != "/test/v1/hold":
+        return post(self)
+    hold["on"] = self.body()["on"]
+    self.send(200, {"waiting": hold["waiting"]})
+
+
+def delete_later(self):
+    if self.path.startswith("/seat/v1/sessions/"):
+        hold["waiting"] += 1
+        until = time.monotonic() + 8
+        while hold["on"] and time.monotonic() < until:
+            time.sleep(0.05)
+        hold["waiting"] -= 1
+    delete(self)
+
+
+fake.Handler.do_POST, fake.Handler.do_DELETE = post_or_hold, delete_later
 sys.argv[1:] = sys.argv[2:]
 fake.main()

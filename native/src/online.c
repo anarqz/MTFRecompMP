@@ -236,7 +236,14 @@ int online_set_lobby(const char *host, uint16_t port) {
 
 int online_lobby_fixed(void) { return atomic_load(&g_lobby_fixed) != 0; }
 
+// The game is signing in, and the seat may start over meanwhile (another account or server): the id, the lobby and its
+// certificate are then those of the new one, as the ticket is.
+static void settle(void) {
+    if (atomic_load(&g_online_engaged) && !g_cfg.server_set && !atomic_load(&g_lobby_fixed)) seat_settle(30000);
+}
+
 int online_lobby(char *host, size_t host_cap, char *port, size_t port_cap) {
+    settle();
     if (!g_cfg.server[0]) return 0;
     atomic_store(&g_lobby_fixed, 1);
     snprintf(host, host_cap, "%s", g_cfg.server);
@@ -303,6 +310,7 @@ static void ov_nsa_get_id(MtfCpu *c) {
         delegate_stock(c, "_ZN2nn7account26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountIdERKNS0_10UserHandleE"))
         return;
     uint64_t *o = arg_p(c, 0);
+    settle();
     if (o) {
         mtfmp_mem_thaw(arg_x(c, 0), sizeof *o);
         *o = account_id();
@@ -424,6 +432,7 @@ static void ov_ssl_cert_bufsize(MtfCpu *c) {
         delegate_stock(c, "_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj"))
         return;
     uint32_t *out = arg_p(c, 0);
+    settle();
     plat_lock(&g_ca_lock);
     if (out) {
         mtfmp_mem_thaw(arg_x(c, 0), sizeof *out);
@@ -440,6 +449,7 @@ static void ov_ssl_certificates(MtfCpu *c) {
     uint64_t *out = arg_p(c, 0);
     CertInfo *info = arg_p(c, 1);
     const uint32_t *ids = arg_p(c, 3);
+    settle();
     plat_lock(&g_ca_lock);
     if (!g_ca || !out || !info || arg_x(c, 2) < sizeof *info + g_ca_len) {
         if (!g_ca) mod_log("online: game requested lobby CA but none is loaded");

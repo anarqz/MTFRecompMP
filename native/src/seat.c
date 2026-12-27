@@ -21,6 +21,7 @@ static PlatLock g_id_lock = PLAT_LOCK_INIT;
 static PlatLock g_life = PLAT_LOCK_INIT;
 static PlatThread *g_thread;
 static atomic_int g_state;                 // SEAT_*
+static atomic_int g_again;                 // seat_apply starts over: a seat is being asked for, whatever g_state still says
 static atomic_int g_stop;
 static atomic_int g_exiting;               // the game ends: nobody asks for a seat any more
 static atomic_int g_taken;                 // the game has begun to go online: the server stays
@@ -400,24 +401,43 @@ int seat_apply(void) {
     } else if (atomic_load(&g_taken)) {
         r = -1;
     } else {
+        atomic_store(&g_again, 1);   // (the old thread may be in a request for seconds)
+        ui_invalidate();
         stop_locked();
         g_cfg.ticket[0] = 0;
         start_locked();
+        atomic_store(&g_again, 0);
+        ui_invalidate();
         r = 1;
     }
     plat_unlock(&g_life);
     return r;
 }
 
-int seat_ticket_wait(int ms) {
-    int away = mtfmp_core_away();
-    for (int t = 0; t < ms && atomic_load(&g_state) == SEAT_WAITING; t += 50) plat_sleep_ms(50);
-    plat_lock(&g_life);
-    int seated_now = atomic_load(&g_state) == SEAT_SEATED;
-    if (seated_now) atomic_store(&g_taken, 1);   // its ticket is the one the game takes: from here on the server stays
-    plat_unlock(&g_life);
+static int state_now(void) { return atomic_load(&g_again) ? SEAT_WAITING : atomic_load(&g_state); }
+
+// Waits as long as a seat is being asked for, for ms at most. 1: there is one.
+static int wait_seated(int ms, int take) {
+    int state, away = mtfmp_core_away();
+    for (int t = 0;; t += 50) {
+        if ((state = state_now()) != SEAT_WAITING) {
+            plat_lock(&g_life);   // seat_apply may have begun since
+            if ((state = atomic_load(&g_state)) == SEAT_SEATED && take) atomic_store(&g_taken, 1);
+            plat_unlock(&g_life);
+        }
+        if (state != SEAT_WAITING || t >= ms) break;
+        plat_sleep_ms(50);
+    }
     mtfmp_core_back(&away);
-    return seated_now;
+    return state == SEAT_SEATED;
+}
+
+// Its ticket is the one the game takes: from here on the server stays.
+int seat_ticket_wait(int ms) { return wait_seated(ms, 1); }
+
+// For what else the game asks that is the seat's own: once it has the ticket, that changes no more.
+void seat_settle(int ms) {
+    if (!atomic_load(&g_taken)) wait_seated(ms, 0);
 }
 
 int seat_gamertag(char *out, size_t cap) {
@@ -436,5 +456,5 @@ int seat_status(char *base, size_t bcap, char *name, size_t ncap, char *why, siz
     if (name && ncap) snprintf(name, ncap, "%s", g_name);
     if (why && wcap) snprintf(why, wcap, "%s", g_why);
     plat_unlock(&g_id_lock);
-    return atomic_load(&g_state);
+    return state_now();
 }
