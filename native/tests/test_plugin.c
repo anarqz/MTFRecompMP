@@ -498,6 +498,7 @@ static void test_accounts(void) {
 }
 
 // 10. Whose choice the server in use was, and the accounts of the official one, whatever its address is
+#define AT(port) "http://mtfmp.localhost:" port   // online.py says why it is this name alone
 int net_test_silent(void);   // net.c: a server in use didn't answer
 void net_test_list(const char *const *servers);   // net.c: address, "1" for an official one, ...
 #define LIST(...) net_test_list((const char *const[]){__VA_ARGS__, NULL})
@@ -732,7 +733,7 @@ static void test_stands_in(void) {
     CHECK(!own_standing_in() && is("seat", now) && is("seat_by", "list https://new.example"));
     CHECK(own_read(other, &a) && !strcmp(a.pin, "222222"));
 
-    CHECK(own_older_official("http://older.localhost:9") && !own_older_official(now) && !own_older_official(""));
+    CHECK(own_older_official(AT("3")) && !own_older_official(now) && !own_older_official(""));
     net_silent(other);
     net_answered(now);
     CHECK(net_test_silent());
@@ -803,7 +804,7 @@ static int opens(MtfUiBuildFn build, const char *text) {   // the page is opened
 //   policy   plays on a server with accounts of its own, whose privacy policy changed
 static int online(const char *dir, const char *role, const char *server) {
     int host = !strcmp(role, "host"), guest = !strcmp(role, "guest"), fresh = !strcmp(role, "fresh");
-    const char *gone = "http://gone.localhost:9", *elsewhere = "http://elsewhere.localhost:7999 isn't in the server list, so nothing changed.";
+    const char *gone = AT("9"), *elsewhere = AT("5") " isn't in the server list, so nothing changed.";
     const char *msg = NULL;
     char data[600], base[256], name[32], why[256];
     snprintf(g_tmp_dir, sizeof g_tmp_dir, "%s", dir);
@@ -811,15 +812,15 @@ static int online(const char *dir, const char *role, const char *server) {
     plat_setenv("MTFMP_DATA_DIR", data);
     plat_setenv("MTFMP_UPDATE_API", "http://127.0.0.1:9");
     const int home = !strcmp(role, "home");
-    const char *nowhere = home ? "http://127.0.0.1:9" : "http://away.localhost:9";   // not in the list
+    const char *nowhere = home ? "http://127.0.0.1:9" : AT("2");   // not in the list
     const int away = !strcmp(role, "away"), returns = !strcmp(role, "returns"), moves = !strcmp(role, "moves"), older = !strcmp(role, "older");
     const int late = !strcmp(role, "late"), typed = !strcmp(role, "typed"), lost = !strcmp(role, "lost"), again = !strcmp(role, "again");
     const int back = !strcmp(role, "back");
-    char alias[256];   // the same server, under a name that isn't in the list
-    snprintf(alias, sizeof alias, "http://back.localhost%s", strrchr(server, ':'));
+    char alias[256] = "";   // the same server, at an address that isn't in the list
+    if (back) CHECK(plat_getenv("MTFMP_TEST_AT", alias, sizeof alias));
     const int none = fresh || again || !strcmp(role, "community") || !strcmp(role, "alone");
-    if (!none) fake_setting_set("seat", guest ? gone : moves ? "http://older.localhost:9" : late || typed || lost || home || older ? nowhere : back ? alias : server);
-    if (late || typed) fake_setting_set("seat_by", "typed http://away.localhost:9");
+    if (!none) fake_setting_set("seat", guest ? gone : moves ? AT("3") : late || typed || lost || home || older ? nowhere : back ? alias : server);
+    if (late || typed) fake_setting_set("seat_by", "typed " AT("2"));
     if (again) fake_setting_set("official", server);
     if (!strcmp(role, "policy")) {
         fake_setting_set("pin_name", "Rafa");
@@ -836,7 +837,7 @@ static int online(const char *dir, const char *role, const char *server) {
     }
 
     char at[256] = "", between[600], line[1200];   // away and returns: the player's server, and their settings from one start to the next
-    if (away || returns) CHECK(plat_getenv("MTFMP_TEST_HOME", at, sizeof at));
+    if (away || returns) CHECK(plat_getenv("MTFMP_TEST_AT", at, sizeof at));
     snprintf(between, sizeof between, "%s/../settings-of-two-starts", dir);
     if (away) {
         uint64_t h = 1469598103934665603ull;
