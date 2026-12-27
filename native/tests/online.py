@@ -22,6 +22,7 @@ import urllib.error
 import urllib.request
 
 GAME = "mtfrecompmp"
+ONE = ("away", "returns", "moves", "older", "there")   # the players whose list has one official server
 SEAT = "http://mtfmp.localhost:7470"   # a name, as Infinity lists no server at an address like 127.0.0.1
 
 
@@ -42,7 +43,8 @@ def answers(url, process, seconds=30):
 
 class Lists(http.server.BaseHTTPRequestHandler):
     """The network's Beholder, with servers in its list. The server's kind: "late", it can't be read at first; "community", none
-    of its servers is official; "typed", it has one more, which is this one, and counts who asks it."""
+    of its servers is official; "typed", it has one more, which is this one, and counts who asks it; "one", it has one official
+    server, and a community server that is away until `back` is set."""
 
     def log_message(self, *_):
         pass
@@ -60,29 +62,42 @@ class Lists(http.server.BaseHTTPRequestHandler):
         if self.headers.get("host", "").startswith("count."):
             self.server.asked += 1
             status, said = 503, b"{}"
+        elif self.headers.get("host", "").startswith("slow."):   # official too, and far away
+            time.sleep(0.4)
+            status, said = 200, b'{"bootId": "b", "name": "slow", "lobbyEndpoint": "x:1", "seatsTotal": 1, "seated": 0, "queued": 0, "lobbies": {}}'
+        elif self.headers.get("host", "").startswith("home.") and not self.server.back:
+            status, said = 503, b"{}"
+        elif self.headers.get("host", "").startswith("home."):
+            status, said = self.passed_on(self.server.own_at, body)
         elif self.path.split("?")[0].endswith("/listings"):
             def item(n, name, official, endpoint):
                 return {"id": f"S{n}", "name": name, "region": "test", "version": "1", "players": n, "capacity": 50,
                         "endpoint": endpoint, "official": official, "meta": {}}
-            known = self.server.kind != "community"
+            known, here = self.server.kind != "community", self.server.server_port
             status, said = 200, json.dumps({"kind": "server", "items": [
-                item(0, "Down, and official", known, "http://gone.localhost:9"), item(1, "Alive", known, SEAT),
-                *([item(2, "Counts", False, f"http://count.localhost:{self.server.server_port}")] if self.server.kind == "typed" else [])]}).encode()
+                *([item(3, "Far", True, f"http://slow.localhost:{here}")] if self.server.kind == "" else []),
+                *([item(0, "Down, and official", known, "http://gone.localhost:9")] if self.server.kind != "one" else []),
+                *([item(4, "Home", False, f"http://home.localhost:{here}")] if self.server.kind == "one" and self.server.back else []),
+                item(1, "Alive", known, SEAT),
+                *([item(2, "Counts", False, f"http://count.localhost:{here}")] if self.server.kind == "typed" else [])]}).encode()
             if self.server.kind == "late" and time.monotonic() < self.server.until:
                 status, said = 503, b"{}"
         else:
-            headers = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "content-length", "connection")}
-            ask = urllib.request.Request("http://127.0.0.1:7462" + self.path, body, headers, method=self.command)
-            try:
-                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(ask, timeout=40) as r:
-                    status, said = r.status, r.read()
-            except urllib.error.HTTPError as e:
-                status, said = e.code, e.read()
+            status, said = self.passed_on("http://127.0.0.1:7462", body)
         self.send_response(status)
         self.send_header("content-type", "application/json")
         self.send_header("content-length", str(len(said)))
         self.end_headers()
         self.wfile.write(said)
+
+    def passed_on(self, to, body):
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "content-length", "connection")}
+        q = urllib.request.Request(to + self.path, body, headers, method=self.command)
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(q, timeout=40) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
 
 
 def ask(url, body=None, bearer=None, method=None):
@@ -142,9 +157,9 @@ def run(player_exe, library, server_exe, dev_exe):
             return p
 
         lists = {}
-        for kind in ("", "late", "community", "typed"):
+        for kind in ("", "late", "community", "typed", "one"):
             lists[kind] = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lists)
-            lists[kind].kind, lists[kind].until, lists[kind].asked = kind, 0, 0
+            lists[kind].kind, lists[kind].until, lists[kind].asked, lists[kind].back = kind, 0, 0, False
             threading.Thread(target=lists[kind].serve_forever, daemon=True).start()
         try:
             network = start("network", [dev_exe, "servers", GAME, "Ann", "Bob", "Cid", "Dan", "Moe", "Eve", "Fay", "Gus", "Hal"], stdin=subprocess.PIPE)
@@ -178,6 +193,7 @@ def run(player_exe, library, server_exe, dev_exe):
                 time.sleep(0.1)
             own_at = "http://127.0.0.1:" + port.read_text().strip()
             answers(own_at + "/seat/v1/status", own)
+            lists["one"].own_at = own_at
             assert ask(own_at + "/test/v1/config", {"enforce": True})[0] == 204
 
             def play(player, role):
@@ -185,13 +201,18 @@ def run(player_exe, library, server_exe, dev_exe):
                 folder.mkdir()
                 shutil.copy2(library, folder / library.name)
                 me = [player_exe, "online", folder, role, own_at if role in ("policy", "wrong") else SEAT]
-                if role not in ("guest", "fresh", "stale", "late", "community", "alone", "again", "lost", "typed", "back", "home"):
+                if role not in ("guest", "fresh", "stale", "late", "community", "alone", "again", "lost", "typed", "back", "home", *ONE):
                     return start(role, [dev_exe, "play", player, *me])
                 more = {"INFINITY_PLAY": "http://elsewhere.localhost:7999"} if role in ("fresh", "stale") else {}
                 if role == "late":
                     more = {"INFINITY_PLAY": SEAT}
                     lists["late"].until = time.monotonic() + 5
-                kind = lists[role if role in lists else ""]
+                if role in ("older", "there"):   # an address that the official server had, for a mod built for tests
+                    more = {"INFINITY_PLAY": "http://older.localhost:9"}
+                if role in ("away", "returns"):
+                    more = {"MTFMP_TEST_HOME": f"http://home.localhost:{lists['one'].server_port}"}
+                    lists["one"].back = role == "returns"
+                kind = lists["one" if role in ONE else role if role in lists else ""]
                 return start(role, me, env=dict(env, **more, INFINITY_IDENTITY="http://127.0.0.1:7461", INFINITY_RECORDS="http://127.0.0.1:7464",
                              INFINITY_BEHOLDER="http://127.0.0.1:9" if role in ("alone", "again") else f"http://127.0.0.1:{kind.server_port}",
                              INFINITY_ACCOUNTS_DIR=str(tmp / "infinity-dev" / player.lower())))
@@ -199,7 +220,8 @@ def run(player_exe, library, server_exe, dev_exe):
             wrong = []
             for together in ([("Ann", "host"), ("Bob", "guest"), ("Moe", "stale"), ("Eve", "late")],
                              [("Cid", "banned"), ("new", "nobody"), ("Dan", "fresh"), ("Eve", "lost"), ("Moe", "typed"), ("Fay", "community"), ("Gus", "alone"), ("Hal", "home")],
-                             [("Eve", "again"), ("Moe", "back"), ("Dan", "leaves"), ("new", "policy"), ("new", "wrong")], [("Bob", "refused")]):
+                             [("Eve", "again"), ("Moe", "back"), ("Dan", "leaves"), ("new", "policy"), ("new", "wrong")],
+                             [("Eve", "away"), ("Moe", "moves"), ("Fay", "older"), ("Gus", "there")], [("Eve", "returns")], [("Bob", "refused")]):
                 if ("Bob", "refused") in together:   # this server's own ban
                     key = (data / "keys" / "lobby-tokens.txt").read_text(encoding="utf-8").split()[0]
                     assert ask(SEAT + "/seat/v1/lobby/bans", {"bans": [{"name": "Bob", "reason": "test"}]}, key)[0] // 100 == 2
@@ -214,7 +236,7 @@ def run(player_exe, library, server_exe, dev_exe):
                 if p.poll() is not None:
                     wrong.append(name)
             said = {f.stem: f.read_text(encoding="utf-8", errors="replace") for f in logs.glob("*.log")}
-            for role in ("host", "guest", "banned", "nobody", "fresh", "leaves", "policy", "wrong", "refused", "stale", "late", "lost", "typed", "again", "back", "home", "community", "alone"):
+            for role in ("host", "guest", "banned", "nobody", "fresh", "leaves", "policy", "wrong", "refused", "stale", "late", "lost", "typed", "again", "back", "home", "community", "alone", *ONE):
                 print("".join(line + "\n" for line in said[role].splitlines() if line.startswith(role + ": ")), end="")
             ids = [re.search(r"id ([0-9a-f]{16})", said[r]) for r in ("host", "guest")]
             if not all(ids) or [i[1] for i in ids] != ["32fb745da74052c6", "47661b0023185395"]:   # Ann's and Bob's since 0.1.0

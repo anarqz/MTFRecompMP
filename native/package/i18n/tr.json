@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "Bu sunucu bu oyun için değil.",
   "mtfmp.server.official": "Resmi sunucular",
   "mtfmp.server.offline": "Orada yanıt veren bir sunucu yok.",
+  "mtfmp.server.stands_in": "MTFRecompMP: sunucun yanıt vermiyor. Şimdilik {server} üzerinde oynuyorsun.",
   "mtfmp.server.title": "Sunucu",
   "mtfmp.server.unchecked": "{server} sunucusunu denetlemek için sunucu listesi okunamıyor, bu yüzden hiçbir şey değişmedi. Daha sonra yeniden dene.",
   "mtfmp.server.unlisted": "{server} sunucu listesinde yok, bu yüzden hiçbir şey değişmedi. Güveniyorsan hesap sayfasında yaz.",

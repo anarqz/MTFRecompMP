@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "該伺服器不適用於本遊戲。",
   "mtfmp.server.official": "官方伺服器",
   "mtfmp.server.offline": "該位址沒有伺服器回應。",
+  "mtfmp.server.stands_in": "MTFRecompMP：你的伺服器沒有回應。你暫時在 {server} 上遊戲。",
   "mtfmp.server.title": "伺服器",
   "mtfmp.server.unchecked": "無法讀取伺服器清單來核對 {server}，因此沒有任何變更。請稍後再試。",
   "mtfmp.server.unlisted": "{server} 不在伺服器清單中，因此沒有任何變更。如果你信任它，請在帳號頁面輸入。",

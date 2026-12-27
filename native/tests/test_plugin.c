@@ -498,6 +498,7 @@ static void test_accounts(void) {
 }
 
 // 10. Whose choice the server in use was, and the accounts of the official one, whatever its address is
+int net_test_silent(void);   // net.c: a server in use didn't answer
 void net_test_list(const char *const *servers);   // net.c: address, "1" for an official one, ...
 #define LIST(...) net_test_list((const char *const[]){__VA_ARGS__, NULL})
 static void keeps(const char *slot, const char *server, const char *name, const char *pin) {   // as 0.3.1 does
@@ -520,7 +521,7 @@ static void test_official(void) {
     own_remember(now);
     CHECK(own_seat(base, sizeof base) == OWN_NOT_CHOSEN && !strcmp(base, now));
     own_follow(now, infinity);                       // the server said whose accounts it takes
-    CHECK(own_seat(base, sizeof base) == OWN_BY_LIST && is("seat", now));
+    CHECK(own_seat(base, sizeof base) == OWN_FIRST && is("seat", now));
     g_nsettings = 0;
     fake_setting_set("seat", other);                 // 0.3.1 left it
     CHECK(own_seat(base, sizeof base) == OWN_BY_LIST && !strcmp(base, other));
@@ -698,6 +699,80 @@ static void test_whose_pin(void) {
     net_test_list((const char *const[]){NULL});
 }
 
+// 12. The player's server doesn't answer and another one stands in: no setting changes, and the next start is on the player's
+static void test_stands_in(void) {
+    const char *now = "https://new.example", *other = "https://other.example", *infinity = "https://id.example";
+    static char keys[96][2][1024];
+    char base[256];
+    OwnAccount a;
+    g_nsettings = 0;
+    LIST(now, "1");
+    own_select(other, "", OWN_SAID_LIST);
+    snprintf(a.name, sizeof a.name, "Rafa"), snprintf(a.pin, sizeof a.pin, "222222"), a.consent = 1;
+    own_keep(other, &a);
+    const int n = g_nsettings;
+    CHECK(sizeof g_settings[0].v <= sizeof keys[0][1]);
+    for (int i = 0; i < n; i++) snprintf(keys[i][0], sizeof keys[i][0], "%s", g_settings[i].k), snprintf(keys[i][1], sizeof keys[i][1], "%s", g_settings[i].v);
+    own_stand_in(now, "");
+    CHECK(own_standing_in() && own_seat(base, sizeof base) == OWN_BY_LIST && !strcmp(base, now));
+    CHECK(!own_read(now, &a) && !a.pin[0]);              // the PIN is for the server that is gone
+    own_follow(now, infinity);
+    own_follow(other, infinity);                         // a late answer of that one
+    snprintf(a.name, sizeof a.name, "Luz"), snprintf(a.pin, sizeof a.pin, "333333"), a.consent = 1;
+    own_keep(now, &a);                                   // the player signs in on the one that stands in
+    CHECK(own_read(now, &a) && !strcmp(a.pin, "333333") && own_read(other, &a) && !strcmp(a.pin, "222222"));
+    own_forget(now);
+    CHECK(!own_read(now, &a) && !pins("333333"));
+    for (int i = 0; i < n; i++) CHECK(is(keys[i][0], keys[i][1]));
+    own_stand_in("", "");                                // the next start
+    CHECK(!own_standing_in() && own_seat(base, sizeof base) == OWN_BY_LIST && !strcmp(base, other));
+    CHECK(own_read(other, &a) && !strcmp(a.pin, "222222"));
+    own_stand_in(now, "");
+    own_select(now, infinity, OWN_SAID_LIST);            // the player makes it theirs
+    CHECK(!own_standing_in() && is("seat", now) && is("seat_by", "list https://new.example"));
+    CHECK(own_read(other, &a) && !strcmp(a.pin, "222222"));
+
+    CHECK(own_older_official("http://older.localhost:9") && !own_older_official(now) && !own_older_official(""));
+    net_silent(other);
+    net_answered(now);
+    CHECK(net_test_silent());
+    net_answered(other);
+    CHECK(!net_test_silent());
+
+    // signed out while the official server is listed under two addresses: nobody is signed in again when the old one is gone
+    const char *old = "https://old.example", *next = "https://next.example";
+    for (int both = 0; both < 2; both++) {
+        g_nsettings = 0;
+        LIST(old, "1");
+        own_select(old, "", OWN_SAID_LIST);
+        own_remember(old);
+        snprintf(a.name, sizeof a.name, "Rafa"), snprintf(a.pin, sizeof a.pin, "222222"), a.consent = 1;
+        own_keep(old, &a);
+        LIST(now, "1");
+        own_select(now, "", OWN_SAID_LIST);
+        own_remember(now);
+        LIST(now, "1", old, both ? "1" : "0");           // it is there once more
+        CHECK(own_read(now, &a));
+        own_forget(now);
+        CHECK(!own_read(now, &a) && own_read(old, &a));  // the other server's stays
+        LIST(now, "1");
+        CHECK(!own_read(now, &a) && !a.pin[0]);
+        LIST(next, "1");                                 // and the server moves once more
+        CHECK(!own_read(next, &a));
+        own_remember(next);
+        CHECK(!own_read(next, &a));
+        LIST(now, "1");
+        snprintf(a.name, sizeof a.name, "Luz"), snprintf(a.pin, sizeof a.pin, "333333"), a.consent = 1;
+        own_keep(now, &a);
+        CHECK(own_read(now, &a) && !strcmp(a.name, "Luz"));
+        LIST(next, "1");
+        own_remember(now), own_remember(next);
+        CHECK(!own_read(next, &a) || !strcmp(a.name, "Luz"));
+    }
+    g_nsettings = 0;
+    net_test_list((const char *const[]){NULL});
+}
+
 static int opens(MtfUiBuildFn build, const char *text) {   // the page is opened, and says this at once
     g_fake_builder.opened = 1;
     g_said[0] = 0;
@@ -714,7 +789,10 @@ static int opens(MtfUiBuildFn build, const char *text) {   // the page is opened
 //   fresh    has no server yet, and Infinity lists some: gets the official one that answers. Is started as stale is
 //   community, alone   have no server yet, and the list has no official one, or can't be read: told so
 //   again    has none either, but knows the official one from before
-//   lost     has a server that is gone, and isn't in the list any more: gets the official one
+//   lost     has a server that is gone, and isn't in the list any more: the official one stands in for it
+//   away, returns   the same with a server that has accounts of its own, and the next start, when it is back: on it again
+//   moves    has an older address of the official server: gets the one that it has now
+//   older, there   are started to play at such an address: taken to where it is now, or there already
 //   typed    the same, but typed it: stays
 //   home     has one of its own network, which is off, and no version noted who chose it: stays
 //   back     has one that isn't in the list, and was gone for a while: stays there
@@ -734,12 +812,13 @@ static int online(const char *dir, const char *role, const char *server) {
     plat_setenv("MTFMP_UPDATE_API", "http://127.0.0.1:9");
     const int home = !strcmp(role, "home");
     const char *nowhere = home ? "http://127.0.0.1:9" : "http://away.localhost:9";   // not in the list
+    const int away = !strcmp(role, "away"), returns = !strcmp(role, "returns"), moves = !strcmp(role, "moves"), older = !strcmp(role, "older");
     const int late = !strcmp(role, "late"), typed = !strcmp(role, "typed"), lost = !strcmp(role, "lost"), again = !strcmp(role, "again");
     const int back = !strcmp(role, "back");
     char alias[256];   // the same server, under a name that isn't in the list
     snprintf(alias, sizeof alias, "http://back.localhost%s", strrchr(server, ':'));
     const int none = fresh || again || !strcmp(role, "community") || !strcmp(role, "alone");
-    if (!none) fake_setting_set("seat", guest ? gone : late || typed || lost || home ? nowhere : back ? alias : server);
+    if (!none) fake_setting_set("seat", guest ? gone : moves ? "http://older.localhost:9" : late || typed || lost || home || older ? nowhere : back ? alias : server);
     if (late || typed) fake_setting_set("seat_by", "typed http://away.localhost:9");
     if (again) fake_setting_set("official", server);
     if (!strcmp(role, "policy")) {
@@ -754,6 +833,31 @@ static int online(const char *dir, const char *role, const char *server) {
         fake_setting_set("identity", "https://id.example");
         fake_setting_set("pin_name", "Old");
         fake_setting_set("pin", "135790");
+    }
+
+    char at[256] = "", between[600], line[1200];   // away and returns: the player's server, and their settings from one start to the next
+    if (away || returns) CHECK(plat_getenv("MTFMP_TEST_HOME", at, sizeof at));
+    snprintf(between, sizeof between, "%s/../settings-of-two-starts", dir);
+    if (away) {
+        uint64_t h = 1469598103934665603ull;
+        for (const char *p = at; *p; p++) h = (h ^ (uint64_t)(unsigned char)*p) * 1099511628211ull;
+        char slot[20], by[300];
+        snprintf(slot, sizeof slot, "%016llx", (unsigned long long)h);
+        snprintf(by, sizeof by, "list %s", at);
+        g_nsettings = 0;
+        const char *const all[][2] = {{"seat", at}, {"seat_by", by}, {"pin_server", at}, {"pin_name", "Rafa"}, {"pin", "222222"}, {"consent18", "1"}};
+        for (int i = 0; i < 6; i++) fake_setting_set(all[i][0], all[i][1]);
+        keeps(slot, at, "Rafa", "222222");
+    } else if (returns) {
+        g_nsettings = 0;
+        FILE *f = fopen(between, "rb");
+        CHECK(f != NULL);
+        while (f && fgets(line, sizeof line, f)) {
+            char *eq = strchr(line, '=');
+            line[strcspn(line, "\n")] = 0;
+            if (eq) *eq = 0, fake_setting_set(line, eq + 1);
+        }
+        if (f) fclose(f);
     }
 
     MtfPluginApi api = make_fake_api("1.1.1");
@@ -789,7 +893,32 @@ static int online(const char *dir, const char *role, const char *server) {
         CHECK(opens(g_account_build_fn, elsewhere) && page_says(elsewhere, 100));
         CHECK(!opens(g_account_build_fn, elsewhere) && !opens(g_friends_build_fn, elsewhere));
         CHECK(page_says("Seated and ready", 20000) && is("seat", server) && !noticed("you play on"));
-    } else if (late || lost) {
+    } else if (lost || away) {
+        CHECK(page_says("Seated and ready", 40000) && is("seat", lost ? nowhere : at));
+        CHECK(noticed("your server doesn't answer. You play on test for now.") == 1 && !noticed("you play on") && !noticed("server list"));
+        CHECK(seat_status(base, sizeof base, name, sizeof name, NULL, 0) == SEAT_SEATED && !strcmp(base, server) && !strcmp(name, "Eve"));
+        for (int t = 0; t < 5000 && !is("official", server); t += 100) plat_sleep_ms(100);
+        CHECK(is("official", server));
+        if (lost) CHECK(is("seat_by", ""));
+        if (away) {
+            CHECK(is("pin_name", "Rafa") && is("pin", "222222") && is("pin_server", at) && is("identity", "") && pins("222222") == 2);
+            FILE *f = fopen(between, "wb");
+            CHECK(f != NULL);
+            for (int i = 0; f && i < g_nsettings; i++) fprintf(f, "%s=%s\n", g_settings[i].k, g_settings[i].v);
+            if (f) fclose(f);
+        }
+    } else if (returns) {
+        CHECK(page_says("Seated and ready", 40000) && is("seat", at) && is("pin", "222222"));
+        CHECK(seat_status(base, sizeof base, name, sizeof name, NULL, 0) == SEAT_SEATED && !strcmp(base, at) && !strcmp(name, "Rafa"));
+        CHECK(!noticed("for now") && !noticed("you play on"));
+    } else if (moves || older) {
+        CHECK(page_says("Seated and ready", 40000) && is("seat", server));
+        CHECK(noticed("you play on test now") == 1 && !noticed("for now") && !noticed("server list"));
+    } else if (!strcmp(role, "there")) {
+        CHECK(page_says("Seated and ready", 20000));
+        plat_sleep_ms(4000);
+        CHECK(is("seat", server) && !noticed("you play on") && !noticed("server list") && !noticed("No server answers"));
+    } else if (late) {
         CHECK(page_says("Seated and ready", 40000) && is("seat", server));
         CHECK(noticed("you play on test now") == 1 && !noticed("server list"));
         for (int t = 0; t < 5000 && !is("official", server); t += 100) plat_sleep_ms(100);
@@ -1101,6 +1230,7 @@ int main(int argc, char **argv) {
     test_accounts();
     test_official();
     test_whose_pin();
+    test_stands_in();
     clean_text();
 
     if (failures) return 1;

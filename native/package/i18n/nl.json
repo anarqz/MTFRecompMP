@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "Die server is niet voor dit spel.",
   "mtfmp.server.official": "Officiële servers",
   "mtfmp.server.offline": "Daar antwoordt geen server.",
+  "mtfmp.server.stands_in": "MTFRecompMP: je server antwoordt niet. Je speelt voorlopig op {server}.",
   "mtfmp.server.title": "Server",
   "mtfmp.server.unchecked": "De serverlijst kan niet worden gelezen om {server} te controleren, dus er is niets veranderd. Probeer het later opnieuw.",
   "mtfmp.server.unlisted": "{server} staat niet in de serverlijst, dus er is niets veranderd. Als je de server vertrouwt, typ hem dan op de accountpagina.",

@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "そのサーバーはこのゲーム用ではありません。",
   "mtfmp.server.official": "公式サーバー",
   "mtfmp.server.offline": "そこで応答するサーバーはありません。",
+  "mtfmp.server.stands_in": "MTFRecompMP: あなたのサーバーが応答しません。今回は{server}でプレイします。",
   "mtfmp.server.title": "サーバー",
   "mtfmp.server.unchecked": "サーバー一覧を読み込めず{server}を確認できないため、何も変更していません。あとでもう一度試してください。",
   "mtfmp.server.unlisted": "{server}はサーバー一覧にないため、何も変更していません。信頼できる場合は、アカウントのページで入力してください。",

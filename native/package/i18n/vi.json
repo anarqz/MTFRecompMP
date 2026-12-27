@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "Máy chủ đó không dành cho trò chơi này.",
   "mtfmp.server.official": "Máy chủ chính thức",
   "mtfmp.server.offline": "Không có máy chủ nào phản hồi ở đó.",
+  "mtfmp.server.stands_in": "MTFRecompMP: máy chủ của bạn không phản hồi. Tạm thời bạn chơi trên {server}.",
   "mtfmp.server.title": "Máy chủ",
   "mtfmp.server.unchecked": "Không thể đọc danh sách máy chủ để kiểm tra {server} nên không có gì thay đổi. Hãy thử lại sau.",
   "mtfmp.server.unlisted": "{server} không có trong danh sách máy chủ nên không có gì thay đổi. Nếu bạn tin tưởng máy chủ đó, hãy nhập nó ở trang tài khoản.",

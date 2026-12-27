@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "Server itu bukan untuk game ini.",
   "mtfmp.server.official": "Server resmi",
   "mtfmp.server.offline": "Tidak ada server yang menjawab di sana.",
+  "mtfmp.server.stands_in": "MTFRecompMP: servermu tidak menjawab. Untuk sementara kamu bermain di {server}.",
   "mtfmp.server.title": "Server",
   "mtfmp.server.unchecked": "Daftar server tidak bisa dibaca untuk memeriksa {server}, jadi tidak ada yang berubah. Coba lagi nanti.",
   "mtfmp.server.unlisted": "{server} tidak ada di daftar server, jadi tidak ada yang berubah. Jika kamu memercayainya, ketik di halaman akun.",

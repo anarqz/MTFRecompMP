@@ -210,7 +210,7 @@ static void server_part(const MtfUiBuilder *b, const char *server, const char *w
         snprintf(id, sizeof id, "srv.%08x", h);
         if (list[i].ms >= 0) snprintf(ms, sizeof ms, ", %d ms", list[i].ms);
         snprintf(detail, sizeof detail, "%s%s%u/%u%s", list[i].region, list[i].region[0] ? ", " : "", (unsigned)list[i].players, (unsigned)list[i].max_players, ms);
-        int used = !strcmp(list[i].address, server);
+        int used = !strcmp(list[i].address, server) && !own_standing_in();   // (that one can be chosen too)
         int got;
         if (MTF_UI_HAS(b, MtfUiBuilder, list_item2) && b->list_item2) {
             MtfUiListItem it = {

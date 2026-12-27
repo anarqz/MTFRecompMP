@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "Esse servidor não é deste jogo.",
   "mtfmp.server.official": "Servidores oficiais",
   "mtfmp.server.offline": "Nenhum servidor responde nesse endereço.",
+  "mtfmp.server.stands_in": "MTFRecompMP: o teu servidor não responde. Por agora jogas em {server}.",
   "mtfmp.server.title": "Servidor",
   "mtfmp.server.unchecked": "Não é possível ler a lista de servidores para verificar {server}, por isso nada mudou. Tenta mais tarde.",
   "mtfmp.server.unlisted": "{server} não está na lista de servidores, por isso nada mudou. Se confias nele, escreve-o na página da conta.",

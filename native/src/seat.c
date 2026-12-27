@@ -124,6 +124,7 @@ static int look_at_server(void) {
     const int gone = !r.status || r.status == 404 || r.status == 410 || r.status >= 500;
     g_unanswered = gone ? g_unanswered + 1 : 0;
     if (g_unanswered > 1) net_silent(g_base);
+    if (ok) net_answered(g_base);
     if (ok && atomic_load(&g_state) != SEAT_SEATED) {
         g_cfg.nat_port = (uint16_t)st.nat_port;
         ok = online_set_ca(st.lobby_ca);

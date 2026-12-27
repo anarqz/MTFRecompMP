@@ -71,25 +71,45 @@ static int slot_read(uint64_t slot, OwnAccount *a) {
 // The account of this place, and its slot: the one of its address. But the official server may have had another address,
 // under which its accounts are then: the one that the list had last, those that it had before 0.3.2, as finished keys, or
 // those that this version saw since (`official_slots`, "key,key,..."); and the other way round, while the player still is
-// at an older address. A slot of another server that is in the list too is never looked at. An own slot with a server and no name: signed out here, so there is nothing to look for.
+// at an older address. A slot of another server that is in the list too is never looked at.
+// An own slot with a server and no name is a mark: the player signed out there, and nothing is looked for. The same for the
+// address that the list had last, for as long as the server's next one has no slot.
 enum { OLDER_LISTED = 8, OLDER = 3 + OLDER_LISTED };
+static const uint64_t kOlder[] = {0xce5c64ee9b247a1cull, 0x55da767b3da7e096ull,
+#ifdef MTFMP_TESTING
+    0x3f1cab850942dfffull,   // http://older.localhost:9
+#endif
+};
+int own_older_official(const char *base) {
+    const uint64_t key = slot_of(base);
+    for (size_t i = 0; i < sizeof kOlder / sizeof kOlder[0]; i++)
+        if (key == kOlder[i]) return 1;
+    return 0;
+}
+static int signed_out(uint64_t slot) {
+    char server[300], name[64];
+    slot_get(slot, "server", server, sizeof server);
+    slot_get(slot, "name", name, sizeof name);
+    return server[0] && !name[0];
+}
 static uint64_t official_slot(int i) {   // i below OLDER; 0: none
-    static const uint64_t known[] = {0xce5c64ee9b247a1cull, 0x55da767b3da7e096ull};
     char v[300];
-    if (i && i < 3) return known[i - 1];
+    if (i && i < 3) return kOlder[i - 1];
     if (!own_setting(i ? "official_slots" : "official", NULL, v, sizeof v)) return 0;
     if (!i) return slot_of(v);
     return strlen(v) >= (size_t)(i - 3) * 17 + 16 ? strtoull(v + (i - 3) * 17, NULL, 16) : 0;
 }
+static int official_place(const char *origin, int listed) {   // now, or at an older address that isn't in the list
+    int official = listed > 0;
+    for (int k = 0; k < OLDER && listed < 0 && !official; k++) official = official_slot(k) == slot_of(origin);
+    return official;
+}
 static int slot_older(const char *origin, int i, uint64_t *slot, OwnAccount *a) {   // 1: an account is there
     char v[300];
-    const uint64_t mine = slot_of(origin);
     const int listed = net_listed(origin);
-    int official = listed > 0;
-    for (int k = 0; k < OLDER && listed < 0 && !official; k++) official = official_slot(k) == mine;
     memset(a, 0, sizeof *a);
     *slot = official_slot(i);
-    if (!official || !*slot || *slot == mine) return 0;
+    if (!*slot || *slot == slot_of(origin) || !official_place(origin, listed)) return 0;
     slot_get(*slot, "server", v, sizeof v);
     if (!v[0] || seatapi_is_identity(v)) return 0;
     const int theirs = net_listed(v);
@@ -98,10 +118,9 @@ static int slot_older(const char *origin, int i, uint64_t *slot, OwnAccount *a) 
 static uint64_t slot_find(const char *origin, OwnAccount *a) {
     const uint64_t mine = slot_of(origin);
     uint64_t slot;
-    char v[300];
     if (slot_read(mine, a)) return mine;
-    slot_get(mine, "server", v, sizeof v);
-    for (int i = 0; i < OLDER && !v[0]; i++)
+    const int none = signed_out(mine) || signed_out(official_slot(0));
+    for (int i = 0; i < OLDER && !none; i++)
         if (slot_older(origin, i, &slot, a)) return slot;
     memset(a, 0, sizeof *a);
     return mine;
@@ -235,8 +254,9 @@ void own_keep(const char *server, const OwnAccount *a) {
     plat_unlock(&g_kept);
 }
 
-// Signed out: this account goes from every slot where it would be found again, by this version or by one before. Another
-// player's account in an older slot stays there, and isn't signed in by itself.
+// Signed out: this account goes from every slot where it would be found again, by this version or by one before. What stays
+// in the official server's older slots is another player's, or that of a server which is in the list too: a mark (above)
+// keeps it from being signed in by itself, also when that one leaves the list. Signing in ends that.
 void own_forget(const char *server) {
     const OwnAccount none = {0};
     OwnAccount a, was;
@@ -245,15 +265,14 @@ void own_forget(const char *server) {
     plat_lock(&g_kept);
     kept_read(server, &was);
     if (was.name[0]) {
-        int others = 0;
+        int left = 0;
         uint64_t slot;
         kept_write(server, &none);
         for (int i = 0; i < OLDER; i++) {
-            if (!slot_older(base, i, &slot, &a)) continue;
-            if (same(a.name, was.name)) slot_write(slot, base, 0, &none);
-            else others = 1;
+            if (slot_older(base, i, &slot, &a) && same(a.name, was.name)) slot_write(slot, base, 0, &none);
+            left |= slot && slot != slot_of(base) && slot_read(slot, &a);
         }
-        if (others) slot_put(slot_of(base), "server", base);
+        if (left && official_place(base, net_listed(base))) slot_put(slot_of(base), "server", base);
     }
     plat_unlock(&g_kept);
     memset(&a, 0, sizeof a), memset(&was, 0, sizeof was);
@@ -280,18 +299,36 @@ static int own_network(const char *base) {
 }
 
 // ---- the server in use: `seat`, else the official one that the list had last, `official`. Beside them, new in 0.3.2,
-// `seat_by` is "list <address>" or "typed <address>" for what this mod wrote as seat (another address there is a launcher's).
+// `seat_by` is "list <address>", "typed <address>" or, when nobody chose it, "first <address>" for what this mod wrote as seat
+// (another address there is a launcher's). While that server is gone another one may stand in, which no setting tells.
+static char g_stand_in[256];
+int own_standing_in(void) {
+    plat_lock(&g_kept);
+    const int r = g_stand_in[0] != 0;
+    plat_unlock(&g_kept);
+    return r;
+}
+void own_stand_in(const char *server, const char *identity) {
+    (void)identity;   // seat.c asks the server itself
+    plat_lock(&g_kept);
+    if (!seatapi_base(server, g_stand_in, sizeof g_stand_in)) g_stand_in[0] = 0;
+    plat_unlock(&g_kept);
+}
 static int current(char *base, size_t cap) {
     char v[256], by[300];
     if (own_setting(NULL, "MTFMP_SEAT", v, sizeof v)) {   // a developer's
         if (!seatapi_base(v, base, cap)) base[0] = 0;
         return OWN_KEPT;
     }
+    if (g_stand_in[0]) {
+        snprintf(base, cap, "%s", g_stand_in);
+        return OWN_BY_LIST;
+    }
     if (own_setting("seat", NULL, v, sizeof v) && seatapi_base(v, base, cap)) {
         if (own_network(base)) return OWN_KEPT;
         if (!own_setting("seat_by", NULL, by, sizeof by)) return OWN_BY_LIST;
         const char *at = strchr(by, ' ');
-        return !at || !same(at + 1, base) || !strncmp(by, "typed ", 6) ? OWN_KEPT : OWN_BY_LIST;
+        return !at || !same(at + 1, base) || !strncmp(by, "typed ", 6) ? OWN_KEPT : strncmp(by, "first ", 6) ? OWN_BY_LIST : OWN_FIRST;
     }
     if (!own_setting("official", NULL, v, sizeof v) || !seatapi_base(v, base, cap)) base[0] = 0;
     return OWN_NOT_CHOSEN;
@@ -316,9 +353,10 @@ int own_remember(const char *official) {
     OwnAccount a;
     plat_lock(&g_kept);
     if (!own_setting("official", NULL, was, sizeof was) || !same(was, official)) {
-        // it has another address now: its account goes with it, and stays where it was too
+        // it has another address now: its account goes with it, and stays where it was too; or that nobody is signed in
         const uint64_t mine = slot_of(official);
         if (slot_find(official, &a) != mine) slot_write(mine, official, 0, &a);
+        else if (!a.name[0] && was[0] && signed_out(slot_of(was))) slot_put(mine, "server", official);
         char origin[256];
         OwnAccount used;
         int identity;
@@ -340,9 +378,9 @@ int own_remember(const char *official) {
     return news;
 }
 
-static void chosen_by(const char *base, int typed) {
+static void chosen_by(const char *base, int how) {
     char by[300];
-    snprintf(by, sizeof by, "%s %s", typed ? "typed" : "list", base);
+    snprintf(by, sizeof by, "%s %s", how == OWN_SAID_TYPED ? "typed" : how == OWN_SAID_LIST ? "list" : "first", base);
     own_setting_set("seat_by", by);
 }
 
@@ -372,17 +410,18 @@ static void kept_select(const char *server, const char *identity) {
         memset(&kept, 0, sizeof kept);
     }
     memset(&a, 0, sizeof a);
-    if (!own_setting("seat", NULL, was, sizeof was)) chosen_by(base, 0);
+    if (!own_setting("seat", NULL, was, sizeof was)) chosen_by(base, OWN_SAID_NOBODY);
     own_setting_set("seat", base);
 }
 
-void own_select(const char *server, const char *identity, int typed) {
+void own_select(const char *server, const char *identity, int how) {
     char base[256], was[256];
     if (!seatapi_base(server, base, sizeof base)) return;
     plat_lock(&g_kept);
+    g_stand_in[0] = 0;
     const int new = current(was, sizeof was) == OWN_NOT_CHOSEN || !same(was, base);
     kept_select(server, identity);
-    if (new || typed) chosen_by(base, typed);   // else it stays whose choice it was
+    if (new || how == OWN_SAID_TYPED) chosen_by(base, how);   // else it stays whose choice it was
     plat_unlock(&g_kept);
 }
 
@@ -390,7 +429,7 @@ void own_follow(const char *server, const char *identity) {
     char v[8], base[256];
     plat_lock(&g_kept);
     current(base, sizeof base);
-    if (!own_setting(NULL, "MTFMP_SEAT", v, sizeof v) && !strcmp(base, server)) kept_select(server, identity);
+    if (!own_setting(NULL, "MTFMP_SEAT", v, sizeof v) && !g_stand_in[0] && !strcmp(base, server)) kept_select(server, identity);
     plat_unlock(&g_kept);
 }
 

@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "Ce serveur n'est pas fait pour ce jeu.",
   "mtfmp.server.official": "Serveurs officiels",
   "mtfmp.server.offline": "Aucun serveur ne répond à cette adresse.",
+  "mtfmp.server.stands_in": "MTFRecompMP : ton serveur ne répond pas. Tu joues sur {server} pour l'instant.",
   "mtfmp.server.title": "Serveur",
   "mtfmp.server.unchecked": "Impossible de lire la liste des serveurs pour vérifier {server}, donc rien n'a changé. Réessaie plus tard.",
   "mtfmp.server.unlisted": "{server} n'est pas dans la liste des serveurs, donc rien n'a changé. Si tu lui fais confiance, saisis-le sur la page du compte.",

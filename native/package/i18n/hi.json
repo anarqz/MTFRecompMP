@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "वह सर्वर इस गेम के लिए नहीं है।",
   "mtfmp.server.official": "आधिकारिक सर्वर",
   "mtfmp.server.offline": "वहाँ कोई सर्वर जवाब नहीं दे रहा।",
+  "mtfmp.server.stands_in": "MTFRecompMP: आपका सर्वर जवाब नहीं दे रहा। फ़िलहाल आप {server} पर खेल रहे हैं।",
   "mtfmp.server.title": "सर्वर",
   "mtfmp.server.unchecked": "{server} को जाँचने के लिए सर्वर सूची पढ़ी नहीं जा सकती, इसलिए कुछ नहीं बदला। बाद में फिर कोशिश करें।",
   "mtfmp.server.unlisted": "{server} सर्वर सूची में नहीं है, इसलिए कुछ नहीं बदला। अगर आपको उस पर भरोसा है, तो उसे खाता पेज पर लिखें।",

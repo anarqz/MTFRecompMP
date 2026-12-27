@@ -49,6 +49,7 @@
   "mtfmp.server.not_ours": "Zerbitzari hori ez da joko honetarakoa.",
   "mtfmp.server.official": "Zerbitzari ofizialak",
   "mtfmp.server.offline": "Ez du zerbitzaririk erantzuten han.",
+  "mtfmp.server.stands_in": "MTFRecompMP: zure zerbitzariak ez du erantzuten. Oraingoz {server} zerbitzarian jokatzen duzu.",
   "mtfmp.server.title": "Zerbitzaria",
   "mtfmp.server.unchecked": "Ezin da zerbitzarien zerrenda irakurri {server} egiaztatzeko, beraz ez da ezer aldatu. Saiatu geroago.",
   "mtfmp.server.unlisted": "{server} ez dago zerbitzarien zerrendan, beraz ez da ezer aldatu. Fidagarria bada, idatzi kontuaren orrian.",
