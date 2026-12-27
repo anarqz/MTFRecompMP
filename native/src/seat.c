@@ -25,6 +25,9 @@ static atomic_int g_again;                 // seat_apply starts over: a seat is 
 static atomic_int g_stop;
 static atomic_int g_exiting;               // the game ends: nobody asks for a seat any more
 static atomic_int g_taken;                 // the game has begun to go online: the server stays
+static atomic_ullong g_held_until;         // the game has the seat's id, and asks for the ticket next: it stays until then too
+static atomic_ullong g_sign_in_at;         // when the game's sign-in began
+static atomic_ullong g_wait_until;         // when what it asks for waits no longer. 0: it hasn't had to wait yet
 static atomic_int g_kind;                  // SEAT_KIND_*
 static char g_why[256];                    // why the server, or Infinity, said no
 static char g_session_id[80];
@@ -32,13 +35,18 @@ static char g_session_key[160];
 
 #ifdef MTFMP_TESTING
 #define REFUSED_AGAIN_MS 2000   // a test sees more than one answer
+int seat_test_sign_in_ms = 30000;
+#define SIGN_IN_MS (uint64_t)seat_test_sign_in_ms
 #else
 #define REFUSED_AGAIN_MS 60000
+#define SIGN_IN_MS 30000u       // how long one sign-in waits in all; and how old it may be to hold a seat, and for how long
 #endif
 
 static void sleep_unless_stopped(uint32_t ms) {
     for (uint32_t t = 0; t < ms && !atomic_load(&g_stop); t += 100) plat_sleep_ms(100);
 }
+
+static int kept(void) { return atomic_load(&g_taken) || plat_ms() < atomic_load(&g_held_until); }
 
 static void set_state(int state) {
     if (atomic_exchange(&g_state, state) != state) ui_invalidate();
@@ -162,7 +170,7 @@ static int wait_for_player(void) {
     uint64_t from = plat_ms();   // Infinity reads who is signed in just after it started
     while (!atomic_load(&g_stop)) {
         char name[32];
-        if (net_player(name, sizeof name) && (!atomic_load(&g_taken) || !strcmp(name, g_name))) {
+        if (net_player(name, sizeof name) && (!kept() || !strcmp(name, g_name))) {
             set_name(name);
             return 1;
         }
@@ -398,7 +406,7 @@ int seat_apply(void) {
     int r = 0;
     if (online_lobby_fixed()) {
     } else if (still_right()) {
-    } else if (atomic_load(&g_taken)) {
+    } else if (kept()) {
         r = -1;
     } else {
         atomic_store(&g_again, 1);   // (the old thread may be in a request for seconds)
@@ -416,16 +424,29 @@ int seat_apply(void) {
 
 static int state_now(void) { return atomic_load(&g_again) ? SEAT_WAITING : atomic_load(&g_state); }
 
-// Waits as long as a seat is being asked for, for ms at most. 1: there is one.
-static int wait_seated(int ms, int take) {
+// Whether this sign-in may still wait: SIGN_IN_MS from its first wait on, for all that it asks. A ticket that is asked for
+// as long again after that is for another attempt, though the game didn't say that one began.
+static int may_wait(void) {
+    uint64_t now = plat_ms(), until = atomic_load(&g_wait_until);
+    if (!until || now >= until + SIGN_IN_MS) atomic_store(&g_wait_until, until = now + SIGN_IN_MS);
+    return now < until;
+}
+
+// Waits as long as a seat is being asked for, for ms at most (SIGN_IN: may_wait). 1: there is one.
+enum { SIGN_IN = -1 };
+enum { LOOK, HOLD, TAKE };
+static int wait_seated(int ms, int what) {
     int state, away = mtfmp_core_away();
     for (int t = 0;; t += 50) {
         if ((state = state_now()) != SEAT_WAITING) {
             plat_lock(&g_life);   // seat_apply may have begun since
-            if ((state = atomic_load(&g_state)) == SEAT_SEATED && take) atomic_store(&g_taken, 1);
+            if ((state = atomic_load(&g_state)) == SEAT_SEATED) {
+                if (what == TAKE) atomic_store(&g_taken, 1);
+                if (what == HOLD) atomic_store(&g_held_until, plat_ms() + SIGN_IN_MS);
+            }
             plat_unlock(&g_life);
         }
-        if (state != SEAT_WAITING || t >= ms) break;
+        if (state != SEAT_WAITING || (ms == SIGN_IN ? !may_wait() : t >= ms)) break;
         plat_sleep_ms(50);
     }
     mtfmp_core_back(&away);
@@ -433,12 +454,31 @@ static int wait_seated(int ms, int take) {
 }
 
 // Its ticket is the one the game takes: from here on the server stays.
-int seat_ticket_wait(int ms) { return wait_seated(ms, 1); }
+int seat_ticket_wait(int ms) { return wait_seated(ms, TAKE); }
+int seat_ticket(void) { return wait_seated(SIGN_IN, TAKE); }
 
-// For what else the game asks that is the seat's own: once it has the ticket, that changes no more.
-void seat_settle(int ms) {
-    if (!atomic_load(&g_taken)) wait_seated(ms, 0);
+// The game's sign-in begins. It doesn't say when it gives up: after SIGN_IN_MS nothing of the below holds any more.
+void seat_sign_in(void) {
+    atomic_store(&g_wait_until, 0);
+    atomic_store(&g_sign_in_at, plat_ms());
 }
+
+// For what else a sign-in asks that is the seat's own. hold: the seat is then the one its ticket will be of. Outside a
+// sign-in nothing waits, and the player stays free to choose.
+void seat_settle(int hold) {
+    uint64_t now = plat_ms(), at = atomic_load(&g_sign_in_at);
+    if (atomic_load(&g_taken) || !at || (now >= at + SIGN_IN_MS && now >= atomic_load(&g_wait_until))) return;
+    wait_seated(SIGN_IN, hold ? HOLD : LOOK);
+}
+
+#ifdef MTFMP_TESTING
+void seat_test_reset(void) {
+    atomic_store(&g_taken, 0);
+    atomic_store(&g_held_until, 0);
+    atomic_store(&g_sign_in_at, 0);
+    atomic_store(&g_wait_until, 0);
+}
+#endif
 
 int seat_gamertag(char *out, size_t cap) {
     if (!out || !cap) return 0;

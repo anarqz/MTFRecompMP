@@ -5,8 +5,11 @@
 // (against fake_seat.py + seat_with_ca.py), and UI registration/build against fakes without needing a game dump.
 #ifdef _WIN32
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #else
 #include <arpa/inet.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #endif
 
 #include "net.h"
@@ -1005,64 +1008,185 @@ static int online(const char *dir, const char *role, const char *server) {
     return failures != 0;
 }
 
-// The game signs in, and the player is another one from then on, while the seat of before is still being given back: what the
-// game asks for meanwhile waits for the new seat, and is of that one.
-#define NSA(name) "_ZN2nn7account" name "ERKNS0_10UserHandleE"
+// ---- what the game asks as it signs in
+enum { SIGN_IN, ID, TOKEN, CA_SIZE, LOBBY, CALLS, CERTS = CALLS };
+static struct {
+    uint64_t id, len, found, cert;
+    uint32_t ca, cert_id;
+    char ticket[512];
+    uint8_t certs[64];
+} g_got;
 typedef struct {
     MtfGuestFn fn;
     MtfCpu c;
     atomic_int done;
 } GameCall;
+#define NSA(name) "_ZN2nn7account" name "ERKNS0_10UserHandleE"
+#define AT_X(p) (uint64_t)(uintptr_t)(p)
+static void call_of(GameCall *g, int what) {
+    static const char *const fn[] = {NSA("36EnsureNetworkServiceAccountAvailable"), NSA("26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountId"),
+        "_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10UserHandleE",
+        "_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj", "_ZN2nn6socket11GetAddrInfoEPKcS2_PK8addrinfoPPS3_",
+        "_ZN2nn3ssl14BuiltInManager22GetBuiltInCertificatesEPPNS0_26BuiltInCertificateInfoBaseEPhjPNS0_15CaCertificateIdEj"};
+    const uint64_t x[][5] = {{0}, {AT_X(&g_got.id)}, {AT_X(&g_got.len), AT_X(g_got.ticket), sizeof g_got.ticket}, {AT_X(&g_got.ca)},
+        {AT_X("t-abc.lp1.t.npln.srv.nintendo.net"), AT_X("443"), 0, AT_X(&g_got.found)},
+        {AT_X(&g_got.cert), AT_X(g_got.certs), sizeof g_got.certs, AT_X(&g_got.cert_id), 1}};
+    memset(g, 0, sizeof *g);
+    memcpy(g->c.x, x[what], sizeof x[what]);
+    g->fn = what == LOBBY ? netsock_test_lookup(fn[what]) : online_test_lookup(fn[what]);
+}
 static void game_call(void *arg) {
     GameCall *g = arg;
     g->fn(&g->c);
     atomic_store(&g->done, 1);
 }
+static uint64_t ask(int what) {
+    GameCall g;
+    call_of(&g, what);
+    game_call(&g);
+    const uint64_t r = g.c.x[0];
+    if (what == LOBBY && !r) g.c.x[0] = g_got.found, netsock_test_lookup("_ZN2nn6socket12FreeAddrInfoEP8addrinfo")(&g.c);
+    return r;
+}
+static int seat_is(int state, const char *player) {   // within 20 s
+    char name[32] = "";
+    int now = -1;
+    for (int t = 0; t < 20000; t += 50) {
+        now = seat_status(NULL, 0, name, sizeof name, NULL, 0);
+        if (now == state && (!player || !strcmp(name, player))) return 1;
+        plat_sleep_ms(50);
+    }
+    fprintf(stderr, "the seat is %d, for \"%s\"\n", now, name);
+    return 0;
+}
+static int change_to(const char *player) {
+    plat_setenv("MTFMP_PIN_NAME", player);
+    return seat_apply();
+}
+// While on, the server answers nobody who gives a seat back. 1: somebody waits for that.
+static int hold(const char *seat_url, int on) {
+    char url[300], waiting[64] = "";
+    snprintf(url, sizeof url, "%s/test/v1/hold", seat_url);
+    plat_http("POST", url, NULL, on ? "{\"on\": true}" : "{\"on\": false}", waiting, sizeof waiting, 20000);
+    return strstr(waiting, ": 1") != NULL;
+}
+static int change_held(const char *seat_url, const char *player) {   // the seat of before is being given back when this returns
+    int waits = 0;
+    plat_setenv("MTFMP_PIN_NAME", player);
+    hold(seat_url, 1);
+    net_apply();
+    for (int t = 0; t < 20000 && !(waits = hold(seat_url, 1)); t += 50) plat_sleep_ms(50);
+    return waits;
+}
+static int all_wait(int away, int n) {   // and none keeps one of the game's cores
+    for (int t = 0; t < 2000 && g_away_calls - g_back_calls != away + n; t += 50) plat_sleep_ms(50);
+    return g_away_calls - g_back_calls == away + n;
+}
+
+// The seat, from one question of a sign-in to the next. The server's accounts are made as they are asked for.
+extern int seat_test_sign_in_ms;   // seat.c: a sign-in's time
+void seat_test_reset(void);
+static void test_sign_ins(const char *seat_url) {
+    char ticket[sizeof g_cfg.ticket];
+    CHECK(seat_is(SEAT_SEATED, "LuigiTest"));
+    // the id, asked for outside a sign-in: the player is free to change
+    CHECK(ask(ID) == 0 && change_to("PeachTest") == 1 && seat_is(SEAT_SEATED, "PeachTest"));
+
+    // a change between the id and the ticket: they stay one player's, and the change is for the next start
+    CHECK(ask(SIGN_IN) == 0 && ask(ID) == 0);
+    const uint64_t id = g_got.id;
+    memcpy(ticket, g_cfg.ticket, sizeof ticket);
+    plat_setenv("MTFMP_PIN_NAME", "DaisyTest");
+    net_apply();
+    for (int t = 0; t < 5000 && !noticed("next start"); t += 50) plat_sleep_ms(50);
+    CHECK(noticed("next start") == 1 && seat_apply() == -1);
+    CHECK(ask(TOKEN) == 0 && g_got.len == strlen(ticket) && !memcmp(g_got.ticket, ticket, g_got.len));
+    CHECK(ask(ID) == 0 && g_got.id == id && seat_is(SEAT_SEATED, "PeachTest"));
+    seat_test_reset();
+
+    // a sign-in that was given up after the id, and the id again long after: the player is free to change
+    seat_test_sign_in_ms = 1500;
+    CHECK(ask(SIGN_IN) == 0 && ask(ID) == 0);
+    plat_sleep_ms(1600);
+    CHECK(ask(ID) == 0 && change_to("DaisyTest") == 1 && seat_is(SEAT_SEATED, "DaisyTest"));
+    seat_test_sign_in_ms = 30000;
+
+    // the new seat is refused while the game waits for it: it waits no longer, and the player is free to change
+    static GameCall g[2];
+    PlatThread *thread[2];
+    CHECK(ask(SIGN_IN) == 0 && change_held(seat_url, "t_banned"));
+    const int away = g_away_calls - g_back_calls;
+    for (int i = 0; i < 2; i++) call_of(&g[i], i ? TOKEN : ID), thread[i] = plat_thread_new(game_call, &g[i]);
+    CHECK(all_wait(away, 2));
+    uint64_t from = plat_ms();
+    hold(seat_url, 0);
+    for (int i = 0; i < 2; i++) plat_thread_join(thread[i]);
+    CHECK(plat_ms() - from < 20000 && seat_is(SEAT_REFUSED, "t_banned") && !g_cfg.ticket[0]);
+    CHECK(change_to("RosaTest") == 1 && seat_is(SEAT_SEATED, "RosaTest"));
+
+    // the new server never answers: 30 s for all that the game asks, and not for each
+    struct sockaddr_in a = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(0x7f000001)};
+    socklen_t alen = sizeof a;
+    const int silent = (int)socket(AF_INET, SOCK_STREAM, 0);
+    CHECK(!bind(silent, (struct sockaddr *)&a, sizeof a) && !listen(silent, 16) && !getsockname(silent, (struct sockaddr *)&a, &alen));
+    char url[64];
+    snprintf(url, sizeof url, "http://127.0.0.1:%d", ntohs(a.sin_port));
+    CHECK(ask(SIGN_IN) == 0);
+    plat_setenv("MTFMP_SEAT", url);
+    CHECK(seat_apply() == 1);
+    from = plat_ms();
+    ask(ID), ask(TOKEN), ask(CA_SIZE), ask(CERTS), ask(LOBBY);
+    uint64_t took = plat_ms() - from;
+    if (took < 29000 || took > 40000) fprintf(stderr, "FAIL a server that never answers: the game waits %u ms\n", (unsigned)took), failures++;
+    CHECK(seat_is(SEAT_WAITING, NULL));
+#ifdef _WIN32
+    closesocket((SOCKET)silent);
+#else
+    close(silent);
+#endif
+
+    // the next sign-in may wait again; and so may a ticket that is asked for alone, long after
+    online_test_reset();
+    plat_setenv("MTFMP_SEAT", seat_url);
+    CHECK(seat_apply() == 1 && seat_is(SEAT_SEATED, "RosaTest"));
+    seat_test_sign_in_ms = 1500;
+    CHECK(ask(SIGN_IN) == 0);
+    plat_setenv("MTFMP_SEAT", "http://127.0.0.1:9");
+    CHECK(seat_apply() == 1);
+    from = plat_ms();
+    ask(ID), ask(TOKEN);
+    CHECK((took = plat_ms() - from) >= 1450 && took < 2900);
+    plat_sleep_ms(1600);
+    from = plat_ms();
+    ask(TOKEN);
+    CHECK(plat_ms() - from >= 1450);
+    seat_test_sign_in_ms = 30000;
+    seat_test_reset();
+    plat_setenv("MTFMP_SEAT", seat_url);
+    CHECK(seat_apply() == 1);
+}
+
+// The game signs in, and the player is another one from then on, while the seat of before is still being given back: what the
+// game asks for meanwhile waits for the new seat, and is of that one.
 static void test_seat_starts_over(const char *seat_url, const char *next) {
-    enum { SIGN_IN, ID, TOKEN, CA_SIZE, LOBBY, CALLS };
     static const char *const what[CALLS] = {"the sign-in", "the id", "the token", "the certificate", "the lobby"};
     static GameCall g[CALLS];
-    char hold[300], waiting[64] = "", name[32] = "", ticket[512] = "";
-    uint64_t id = 0, len = 0, found = 0;
-    uint32_t ca = 0;
-    for (int t = 0; t < 20000 && seat_status(NULL, 0, NULL, 0, NULL, 0) != SEAT_SEATED; t += 50) plat_sleep_ms(50);
-    CHECK(seat_status(NULL, 0, name, sizeof name, NULL, 0) == SEAT_SEATED && strcmp(name, next));
-    g[SIGN_IN].fn = online_test_lookup(NSA("36EnsureNetworkServiceAccountAvailable"));
-    g[ID].fn = online_test_lookup(NSA("26GetNetworkServiceAccountIdEPNS0_23NetworkServiceAccountId"));
-    g[TOKEN].fn = online_test_lookup("_ZN2nn7account37LoadNetworkServiceAccountIdTokenCacheEPmPcmRKNS0_10UserHandleE");
-    g[CA_SIZE].fn = online_test_lookup("_ZN2nn3ssl14BuiltInManager28GetBuiltInCertificateBufSizeEPjPNS0_15CaCertificateIdEj");
-    g[LOBBY].fn = netsock_test_lookup("_ZN2nn6socket11GetAddrInfoEPKcS2_PK8addrinfoPPS3_");
-    g[SIGN_IN].fn(&g[SIGN_IN].c);
-    CHECK(g[SIGN_IN].c.x[0] == 0 && online_engaged());
-
-    snprintf(hold, sizeof hold, "%s/test/v1/hold", seat_url);
-    plat_setenv("MTFMP_PIN_NAME", next);
-    plat_http("POST", hold, NULL, "{\"on\": true}", waiting, sizeof waiting, 20000);
-    net_apply();
-    for (int t = 0; t < 20000 && !strstr(waiting, ": 1"); t += 50) {
-        plat_sleep_ms(50);
-        plat_http("POST", hold, NULL, "{\"on\": true}", waiting, sizeof waiting, 20000);
-    }
-    CHECK(strstr(waiting, ": 1") && seat_status(NULL, 0, NULL, 0, NULL, 0) == SEAT_WAITING);
-    g[ID].c.x[0] = (uint64_t)(uintptr_t)&id;
-    g[TOKEN].c.x[0] = (uint64_t)(uintptr_t)&len, g[TOKEN].c.x[1] = (uint64_t)(uintptr_t)ticket, g[TOKEN].c.x[2] = sizeof ticket;
-    g[CA_SIZE].c.x[0] = (uint64_t)(uintptr_t)&ca;
-    g[LOBBY].c.x[0] = (uint64_t)(uintptr_t)"t-abc.lp1.t.npln.srv.nintendo.net", g[LOBBY].c.x[1] = (uint64_t)(uintptr_t)"443";
-    g[LOBBY].c.x[3] = (uint64_t)(uintptr_t)&found;
     PlatThread *thread[CALLS];
+    CHECK(seat_is(SEAT_SEATED, NULL) && ask(SIGN_IN) == 0 && online_engaged());
+    CHECK(change_held(seat_url, next) && seat_status(NULL, 0, NULL, 0, NULL, 0) == SEAT_WAITING);
     const int away = g_away_calls - g_back_calls;
-    for (int i = 0; i < CALLS; i++) thread[i] = plat_thread_new(game_call, &g[i]);
-    for (int t = 0; t < 2000 && g_away_calls - g_back_calls != away + CALLS; t += 50) plat_sleep_ms(50);
-    CHECK(g_away_calls - g_back_calls == away + CALLS);   // they all wait, and none keeps one of the game's cores
+    memset(&g_got, 0, sizeof g_got);
+    for (int i = 0; i < CALLS; i++) call_of(&g[i], i), thread[i] = plat_thread_new(game_call, &g[i]);
+    CHECK(all_wait(away, CALLS));
     for (int i = 0; i < CALLS; i++)
         if (atomic_load(&g[i].done)) fprintf(stderr, "FAIL %s doesn't wait for the new seat\n", what[i]), failures++;
-    plat_http("POST", hold, NULL, "{\"on\": false}", waiting, sizeof waiting, 20000);
+    hold(seat_url, 0);
     for (int i = 0; i < CALLS; i++) plat_thread_join(thread[i]);
-    CHECK(seat_status(NULL, 0, name, sizeof name, NULL, 0) == SEAT_SEATED && !strcmp(name, next));
-    CHECK(g[SIGN_IN].c.x[0] == 0 && id == 0x4737c6df9dde54c6ull && ca == 24u + 12u);
-    CHECK(g_cfg.ticket[0] && len == strlen(g_cfg.ticket) && !memcmp(ticket, g_cfg.ticket, len));   // and no dev token
-    CHECK(g[LOBBY].c.x[0] == 0 && found);
-    g[LOBBY].c.x[0] = found;
+    CHECK(seat_is(SEAT_SEATED, next));
+    CHECK(g[SIGN_IN].c.x[0] == 0 && g_got.id == 0x4737c6df9dde54c6ull && g_got.ca == 24u + 12u);
+    CHECK(g_cfg.ticket[0] && g_got.len == strlen(g_cfg.ticket) && !memcmp(g_got.ticket, g_cfg.ticket, g_got.len));   // and no dev token
+    CHECK(g[LOBBY].c.x[0] == 0 && g_got.found);
+    g[LOBBY].c.x[0] = g_got.found;
     netsock_test_lookup("_ZN2nn6socket12FreeAddrInfoEP8addrinfo")(&g[LOBBY].c);
     CHECK(g_away_calls - g_back_calls == away);
 }
@@ -1126,6 +1250,7 @@ int main(int argc, char **argv) {
     CHECK(find_override("_ZN2nn6socket11GetAddrInfoEPKcS2_PK8addrinfoPPS3_") != NULL);
 
     // 4. Seat registration + lobbyCa + ticket acquisition from fake_seat.py
+    test_sign_ins(seat_url);
     test_seat_starts_over(seat_url, "MarioTest");
     CHECK(seat_ticket_wait(20000) == 1);
     CHECK(g_cfg.ticket[0] != 0);
