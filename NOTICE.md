@@ -17,7 +17,7 @@ Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPla
 - `rust/`, `deploy/docker/`, `compose.yaml`, `.env.example`, `.github/workflows/release.yml`, `tools/release/` and
   `native/build_plugin.py` come from the NobodyPlaysLonelyNow `recomp-online-mod` skill's template.
 - `native/src/mtf_plugin.h` and `native/src/mtf_ui.h` are vendored from mtf-recompiled
-  (https://github.com/InfinityMP/mtf-recompiled) under its own license.
+  (https://github.com/anarqz/mtf-recompiled) under its own license.
 - The server is built with npln-protocol and nex-protocol (https://github.com/anarqz/npln-protocol,
   https://github.com/anarqz/nex-protocol) and Infinity's Identity (https://github.com/InfinityMP/identity), all under the
   GNU AGPL-3.0-or-later with the additional terms in their `ADDITIONAL-TERMS.md`.

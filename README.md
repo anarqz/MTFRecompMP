@@ -5,9 +5,9 @@ community servers listed by Beholder. Part of [InfinityMP](https://github.com/In
 
 ## Play
 
-1. Install [InfinityMP's mtf-recompiled](https://github.com/InfinityMP/mtf-recompiled/releases) (1.1.0 or newer: it
+1. Install [anarqz's mtf-recompiled](https://github.com/anarqz/mtf-recompiled/releases) (1.1.0 or newer: it
    loads mods) and set it up with your own copy of the game.
-2. Download `mtfmp-mod-<version>.zip` from [Releases](https://github.com/InfinityMP/MTFRecompMP/releases) and extract it into
+2. Download `mtfmp-mod-<version>.zip` from [Releases](https://github.com/anarqz/MTFRecompMP/releases) and extract it into
    mtf-recompiled's `mods` folder. Enable MTFRecompMP in the mods menu.
 3. Started from the Infinity Launcher you are signed in already. Without it, sign in once with Discord on the mod's Account page.
    A server with gamertags of its own asks for yours and its PIN there.

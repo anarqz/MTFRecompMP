@@ -131,6 +131,15 @@ jobs:
           [ -f "mtfmp-mod-$v.zip" ] || { echo "no mtfmp-mod-$v.zip"; exit 1; }
           tail -n +2 SHA256SUMS | sha256sum -c -
 
+      - name: The game library's files beside them
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          texts, said = pathlib.Path("infinity-texts.json").read_bytes(), json.loads(pathlib.Path("infinity.json").read_text("utf-8"))["texts"]
+          assert said["sha256"] == hashlib.sha256(texts).hexdigest(), "infinity.json names another infinity-texts.json"
+          PY
+          cp infinity.json infinity-texts.json dist/
+
       - name: Notes (this version's CHANGELOG entry)
         run: |
           v="$(tr -d '\r\n' < VERSION)"
@@ -149,7 +158,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then
+            echo "$GITHUB_REF_NAME is published already: its files stay as they are"; exit 1
+          elif gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
           else
             pre=""

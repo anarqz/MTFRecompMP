@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/InfinityMP/MTFRecompMP
+// Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/anarqz/MTFRecompMP
 // The players' side of online play: Infinity (net.c, over infinity-sdk/include/infinity.h) and the servers that keep
 // name-and-PIN accounts of their own (own.c, over the seat server's API). The seat itself is seat.c's.
 #ifndef MTFMP_NET_H

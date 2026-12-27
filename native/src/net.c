@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/InfinityMP/MTFRecompMP
+// Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/anarqz/MTFRecompMP
 // Infinity: the player's account, friends, invitations and the list of servers (infinity-sdk). Its library,
 // infinity.dll or libinfinity.so in the mod's folder, is loaded while the game runs. Two threads: one hands out what
 // Infinity tells, one does what waits on a server.

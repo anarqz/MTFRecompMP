@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/InfinityMP/MTFRecompMP
+# Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/anarqz/MTFRecompMP
 # Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow (AGPL-3.0-or-later + ADDITIONAL-TERMS.md)
 """Build the MTFRecompMP mod for mtf-recompiled with zig cc.
 
@@ -50,7 +50,7 @@ GAME_ID = "mtfrecompmp"          # at Infinity
 # The App ID of the mod's app on Infinity's site: no secret. (The game's id alone does for infinity-dev, not for Infinity.)
 APP_ID = "app_mtfrecompmp_84bbec86b8d90c90774f7d15"
 MOD_NAME = "MTFRecompMP"
-MOD_REPO = "InfinityMP/MTFRecompMP"   # the updater's GitHub repo
+MOD_REPO = "anarqz/MTFRecompMP"   # the updater's GitHub repo
 RUNTIME_NAME = "mtf-recompiled"
 ENV = "MTFMP"
 PRODUCT = [*modcore.product_defines(id=MOD_ID, game=GAME_ID),

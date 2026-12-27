@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/InfinityMP/MTFRecompMP
+# Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/anarqz/MTFRecompMP
 """Players with Infinity accounts on this mod's own server, all on this computer: a whole Infinity (infinity-sdk's
 infinity-dev, ports 7461 to 7464), the server's seats and lobby on 127.0.0.1, and tests/test_plugin.c as each player with
 Infinity's real library. The players are made up, and everything is in one temporary folder.

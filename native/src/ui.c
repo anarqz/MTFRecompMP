@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/InfinityMP/MTFRecompMP
+// Copyright (C) 2026 the MTFRecompMP contributors. Part of MTFRecompMP: https://github.com/anarqz/MTFRecompMP
 // Built on NobodyPlaysLonelyNow by anarqz, https://github.com/InfinityMP/NobodyPlaysLonelyNow (AGPL-3.0-or-later + ADDITIONAL-TERMS.md)
 // MTFRecompMP's UI pages inside mtf-recompiled's F1 menu (extension "ui", v1): Account and Friends (ui_online.c), Updates
 // and Report a bug (over infinity-sdk/parts), Debug mode and About.
@@ -195,7 +195,7 @@ static void bug_job(void *arg) {
     snprintf(logs, sizeof logs, "%s/../../logs", mod);
     InfinityReportConfig c = {
         .size = sizeof c, .file_count = 8, .id = "mtfmp", .name = "MTFRecompMP", .version = MTFMP_VERSION,
-        .issues = "https://github.com/InfinityMP/MTFRecompMP/issues/new?template=bug_report.yml&labels=bug",
+        .issues = "https://github.com/anarqz/MTFRecompMP/issues/new?template=bug_report.yml&labels=bug",
         .facts = facts, .secrets = secrets, .secret_count = 2, .files = files, .folder = logs,
     };
     memset(&g_bug, 0, sizeof g_bug);
@@ -254,7 +254,7 @@ static void debug_build(const MtfUiBuilder *b, void *user) {
 #define NPLN_URL "https://github.com/InfinityMP/NobodyPlaysLonelyNow"
 #define NPLN_ATTRIBUTION "Built on NobodyPlaysLonelyNow by anarqz, " NPLN_URL
 #define LICENSE_LINE "GNU AGPL-3.0-or-later + ADDITIONAL-TERMS.md"
-#define MTFMP_SOURCE_URL "https://github.com/InfinityMP/MTFRecompMP"
+#define MTFMP_SOURCE_URL "https://github.com/anarqz/MTFRecompMP"
 
 static void about_build(const MtfUiBuilder *b, void *user) {
     (void)user;
