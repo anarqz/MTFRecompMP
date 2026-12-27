@@ -67,6 +67,8 @@
   "mtfmp.privacy.p2": "Nothing here contacts Nintendo or Studio servers. Community servers are operated independently.",
   "mtfmp.seat.infinity_no": "Infinity doesn't let you play on this server.",
   "mtfmp.seat.need_consent": "Accept the server's privacy policy first (F1 -> Mods).",
+  "mtfmp.seat.no_list": "The server list can't be read. Trying again...",
+  "mtfmp.seat.no_official": "There is no official server right now. Choose a server below.",
   "mtfmp.seat.none": "Idle until online play starts",
   "mtfmp.seat.old": "This version of MTFRecompMP is too old. Update it to play online.",
   "mtfmp.seat.refused": "MTFRecompMP: server refused {name} ({detail})",

@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "온라인으로 플레이하려면 개인정보 처리방침에 동의하세요.",
   "mtfmp.seat.infinity_no": "Infinity에서 이 서버의 플레이를 허용하지 않습니다.",
   "mtfmp.seat.need_consent": "먼저 서버의 개인정보 처리방침에 동의하세요 (F1 -> Mods).",
+  "mtfmp.seat.no_list": "서버 목록을 읽을 수 없습니다. 다시 시도하는 중...",
+  "mtfmp.seat.no_official": "지금은 공식 서버가 없습니다. 아래에서 서버를 선택하세요.",
   "mtfmp.seat.old": "이 MTFRecompMP 버전은 너무 오래되었습니다. 온라인으로 플레이하려면 업데이트하세요.",
   "mtfmp.seat.sign_in": "온라인으로 플레이하려면 로그인하세요.",
   "mtfmp.server.address": "다른 서버의 주소",

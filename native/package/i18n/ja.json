@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "オンラインで遊ぶにはプライバシーポリシーに同意してください。",
   "mtfmp.seat.infinity_no": "Infinityにより、このサーバーではプレイできません。",
   "mtfmp.seat.need_consent": "先にサーバーのプライバシーポリシーに同意してください (F1 -> Mods)。",
+  "mtfmp.seat.no_list": "サーバーリストを読み込めません。再試行しています...",
+  "mtfmp.seat.no_official": "現在、公式サーバーがありません。下からサーバーを選んでください。",
   "mtfmp.seat.old": "このバージョンのMTFRecompMPは古すぎます。オンラインで遊ぶには更新してください。",
   "mtfmp.seat.sign_in": "オンラインで遊ぶにはサインインしてください。",
   "mtfmp.server.address": "ほかのサーバーのアドレス",

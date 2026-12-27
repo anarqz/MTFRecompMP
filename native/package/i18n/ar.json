@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "اقبل سياسة الخصوصية للعب عبر الإنترنت.",
   "mtfmp.seat.infinity_no": "لا يسمح لك Infinity باللعب على هذا الخادم.",
   "mtfmp.seat.need_consent": "وافق على سياسة خصوصية الخادم أولا (F1 -> Mods).",
+  "mtfmp.seat.no_list": "تتعذر قراءة قائمة الخوادم. تجري المحاولة مرة أخرى...",
+  "mtfmp.seat.no_official": "لا يوجد خادم رسمي الآن. اختر خادمًا أدناه.",
   "mtfmp.seat.old": "إصدار MTFRecompMP هذا قديم جدا. حدّثه للعب عبر الإنترنت.",
   "mtfmp.seat.sign_in": "سجّل الدخول للعب عبر الإنترنت.",
   "mtfmp.server.address": "عنوان خادم آخر",

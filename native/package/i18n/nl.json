@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "Accepteer het privacybeleid om online te spelen.",
   "mtfmp.seat.infinity_no": "Infinity laat je niet op deze server spelen.",
   "mtfmp.seat.need_consent": "Accepteer eerst het privacybeleid van de server (F1 -> Mods).",
+  "mtfmp.seat.no_list": "De serverlijst kan niet worden gelezen. Nieuwe poging...",
+  "mtfmp.seat.no_official": "Er is nu geen officiële server. Kies hieronder een server.",
   "mtfmp.seat.old": "Deze versie van MTFRecompMP is te oud. Werk hem bij om online te spelen.",
   "mtfmp.seat.sign_in": "Meld je aan om online te spelen.",
   "mtfmp.server.address": "Adres van een andere server",

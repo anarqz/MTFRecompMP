@@ -176,6 +176,14 @@ static void seat_part(const MtfUiBuilder *b, const char *server, const char *why
     else if (state == SEAT_WAITING) tone = MTF_UI_TONE_INFO, line = T(K("mtfmp.seat.waiting", "Waiting for seat..."));
     else if (state == SEAT_REFUSED) tone = MTF_UI_TONE_ERROR, line = why[0] ? why : T(K("mtfmp.seat.refused_short", "The server doesn't let you in."));
     else if (state == SEAT_NO_PLAYER) tone = MTF_UI_TONE_WARN, line = T(K("mtfmp.seat.sign_in", "Sign in to play online."));
+    if (state == SEAT_NONE && !server[0]) {   // net.c takes the official one of the list, once it can be read
+        int officials = 0;
+        const int list = net_list(&officials);
+        tone = MTF_UI_TONE_WARN;
+        if (list == NET_LIST_FAILED || net_missing()) line = T(K("mtfmp.seat.no_list", "The server list can't be read. Trying again..."));
+        else if (list == NET_LIST_READ && !officials) line = T(K("mtfmp.seat.no_official", "There is no official server right now. Choose a server below."));
+        else tone = MTF_UI_TONE_INFO, line = T(K("mtfmp.server.looking", "Looking for servers..."));
+    }
     if (server[0]) b->text(b, MTF_UI_TONE_NORMAL, server);
     b->text(b, tone, line);
 }
@@ -188,7 +196,7 @@ static void server_part(const MtfUiBuilder *b, const char *server, const char *w
     seat_part(b, server, why, state);
     say_note(b, 1);
     const char *choose[1] = {T(K("mtfmp.account.choose", "Choose"))};
-    if (!n) b->text(b, MTF_UI_TONE_DIM, failed || net_missing() ? T(K("mtfmp.server.list_failed", "The server list can't be read right now."))
+    if (!n && server[0]) b->text(b, MTF_UI_TONE_DIM, failed || net_missing() ? T(K("mtfmp.server.list_failed", "The server list can't be read right now."))
                                                : T(K("mtfmp.server.looking", "Looking for servers...")));
     for (int i = 0; i < n; i++) {   // the official ones come first
         if (!i || list[i].official != list[i - 1].official) {
@@ -213,11 +221,11 @@ static void server_part(const MtfUiBuilder *b, const char *server, const char *w
         } else {
             got = b->list_item(b, id, list[i].name, detail, NULL, 0, used ? NULL : choose, !used);
         }
-        if (got && !used) net_choose(list[i].address);
+        if (got && !used) net_choose(list[i].address, 0);
     }
     if (any) b->list_end(b);
     b->row_text(b, "srv.address", T(K("mtfmp.server.address", "Another server's address")), "https://...", typed, (int)sizeof typed, 0);
-    if (typed[0] && b->button(b, "srv.use", T(K("mtfmp.server.use", "Use this server")), MTF_UI_BUTTON_NORMAL)) net_choose(typed);
+    if (typed[0] && b->button(b, "srv.use", T(K("mtfmp.server.use", "Use this server")), MTF_UI_BUTTON_NORMAL)) net_choose(typed, 1);
 }
 
 static void account_page(const MtfUiBuilder *b) {

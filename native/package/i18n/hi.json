@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "ऑनलाइन खेलने के लिए गोपनीयता नीति स्वीकार करें।",
   "mtfmp.seat.infinity_no": "Infinity आपको इस सर्वर पर खेलने नहीं देता।",
   "mtfmp.seat.need_consent": "पहले सर्वर की गोपनीयता नीति स्वीकार करें (F1 -> Mods)।",
+  "mtfmp.seat.no_list": "सर्वर सूची पढ़ी नहीं जा सकती। फिर से कोशिश हो रही है...",
+  "mtfmp.seat.no_official": "अभी कोई आधिकारिक सर्वर नहीं है। नीचे एक सर्वर चुनें।",
   "mtfmp.seat.old": "MTFRecompMP का यह संस्करण बहुत पुराना है। ऑनलाइन खेलने के लिए इसे अपडेट करें।",
   "mtfmp.seat.sign_in": "ऑनलाइन खेलने के लिए साइन इन करें।",
   "mtfmp.server.address": "किसी दूसरे सर्वर का पता",

@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "Çevrimiçi oynamak için gizlilik politikasını kabul et.",
   "mtfmp.seat.infinity_no": "Infinity bu sunucuda oynamana izin vermiyor.",
   "mtfmp.seat.need_consent": "Önce sunucunun gizlilik politikasını kabul et (F1 -> Mods).",
+  "mtfmp.seat.no_list": "Sunucu listesi okunamıyor. Yeniden deneniyor...",
+  "mtfmp.seat.no_official": "Şu anda resmî bir sunucu yok. Aşağıdan bir sunucu seç.",
   "mtfmp.seat.old": "MTFRecompMP'nin bu sürümü çok eski. Çevrimiçi oynamak için güncelle.",
   "mtfmp.seat.sign_in": "Çevrimiçi oynamak için oturum aç.",
   "mtfmp.server.address": "Başka bir sunucunun adresi",

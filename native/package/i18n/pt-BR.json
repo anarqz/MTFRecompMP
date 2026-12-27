@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "Aceite a política de privacidade para jogar online.",
   "mtfmp.seat.infinity_no": "O Infinity não deixa você jogar neste servidor.",
   "mtfmp.seat.need_consent": "Primeiro aceite a política de privacidade do servidor (F1 -> Mods).",
+  "mtfmp.seat.no_list": "Não é possível ler a lista de servidores. Tentando de novo...",
+  "mtfmp.seat.no_official": "Não há nenhum servidor oficial no momento. Escolha um servidor abaixo.",
   "mtfmp.seat.old": "Esta versão do MTFRecompMP é antiga demais. Atualize para jogar online.",
   "mtfmp.seat.sign_in": "Entre na sua conta para jogar online.",
   "mtfmp.server.address": "Endereço de outro servidor",

@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "Setujui kebijakan privasi untuk bermain online.",
   "mtfmp.seat.infinity_no": "Infinity tidak mengizinkanmu bermain di server ini.",
   "mtfmp.seat.need_consent": "Setujui dulu kebijakan privasi server (F1 -> Mods).",
+  "mtfmp.seat.no_list": "Daftar server tidak bisa dibaca. Mencoba lagi...",
+  "mtfmp.seat.no_official": "Saat ini tidak ada server resmi. Pilih server di bawah.",
   "mtfmp.seat.old": "Versi MTFRecompMP ini terlalu lama. Perbarui untuk bermain online.",
   "mtfmp.seat.sign_in": "Masuk untuk bermain online.",
   "mtfmp.server.address": "Alamat server lain",

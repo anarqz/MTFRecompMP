@@ -114,12 +114,16 @@ static int session_take(char *base, size_t bcap, char *sid, size_t icap, char *s
 
 // Asks the server who it is: whose accounts it takes, its lobby, and the certificate that the lobby answers with. 0: no
 // answer that will do.
+static int g_unanswered;                   // how often in a row it didn't
 static int look_at_server(void) {
     SeatApiStatus st;
     memset(&st, 0, sizeof st);
     SeatApiResult r = seatapi_status(g_base, &st);
     int ok = r.status == 200;
     if (!ok) mod_log("seat: GET /seat/v1/status failed (%d %s)", r.status, r.code);
+    const int gone = !r.status || r.status == 404 || r.status == 410 || r.status >= 500;
+    g_unanswered = gone ? g_unanswered + 1 : 0;
+    if (g_unanswered > 1) net_silent(g_base);
     if (ok && atomic_load(&g_state) != SEAT_SEATED) {
         g_cfg.nat_port = (uint16_t)st.nat_port;
         ok = online_set_ca(st.lobby_ca);
@@ -127,10 +131,11 @@ static int look_at_server(void) {
         if (ok && st.lobby[0]) use_lobby(st.lobby);
     }
     if (ok) {
-        char seat[256], chosen[256], identity[256], theirs[256] = "";
+        char chosen[256], identity[256], theirs[256] = "";
         if (st.identity[0]) seatapi_base(st.identity, theirs, sizeof theirs);
         // It takes other accounts than the settings say, as after it moved to Infinity's
-        if (own_setting("seat", NULL, seat, sizeof seat) && seatapi_base(seat, chosen, sizeof chosen) && !strcmp(chosen, g_base)) {
+        own_seat(chosen, sizeof chosen);
+        if (!strcmp(chosen, g_base)) {
             own_setting("identity", NULL, identity, sizeof identity);
             if (strcmp(identity, theirs)) own_follow(g_base, theirs);
         }
@@ -227,7 +232,7 @@ static void seat_thread(void *arg) {
         int has_session = session_copy(sid, sizeof sid, skey, sizeof skey);
         int joining = !has_session;
         if (joining && !look_at_server()) {
-            sleep_unless_stopped(backoff);
+            sleep_unless_stopped(net_later(backoff));
             backoff = backoff * 2 > 120000 ? 120000 : backoff * 2;
             continue;
         }
@@ -267,7 +272,7 @@ static void seat_thread(void *arg) {
             if (r.status == 401 || r.status == 403) refused(why);
             if (r.status == 401 || r.status == 403 || r.status == 404 || r.status == 410) session_drop();
             mod_log("seat: %s failed (%d %s), retrying in %u s", joining ? "join" : "poll", r.status, r.code, (unsigned)(backoff / 1000));
-            sleep_unless_stopped(r.retry_after > 0 ? (uint32_t)r.retry_after * 1000 : backoff);
+            sleep_unless_stopped(r.retry_after > 0 ? (uint32_t)r.retry_after * 1000 : net_later(backoff));
             backoff = backoff * 2 > 120000 ? 120000 : backoff * 2;
             continue;
         }
@@ -296,12 +301,9 @@ static void seat_thread(void *arg) {
 }
 
 static int start_locked(void) {
-    char seat[256], base[256];
-    if (!own_setting("seat", "MTFMP_SEAT", seat, sizeof seat)) return 0;
-    if (!seatapi_base(seat, base, sizeof base)) {
-        mod_log("seat: \"%s\" is not a valid seat server address", seat);
-        return 0;
-    }
+    char base[256];
+    own_seat(base, sizeof base);
+    if (!base[0]) return 0;   // none yet
     OwnAccount own;
     own_read(base, &own);
     char name[32] = "";
@@ -316,6 +318,7 @@ static int start_locked(void) {
     plat_unlock(&g_id_lock);
     atomic_store(&g_consent, own.consent);
     memset(&own, 0, sizeof own);
+    g_unanswered = 0;
 
     atomic_store(&g_stop, 0);
     if (atomic_load(&g_exiting)) {   // after the line above, as seat_exit sets both the other way round
@@ -370,9 +373,9 @@ void seat_exit(void) {
 
 // Whether the seat that is held, or asked for, is still the one the player wants.
 static int still_right(void) {
-    char seat[256], base[256], name[32];
-    if (!g_thread || !own_setting("seat", "MTFMP_SEAT", seat, sizeof seat) || !seatapi_base(seat, base, sizeof base) || strcmp(base, g_base))
-        return 0;
+    char base[256], name[32];
+    own_seat(base, sizeof base);
+    if (!g_thread || strcmp(base, g_base)) return 0;
     int kind = atomic_load(&g_kind), state = atomic_load(&g_state);
     if (kind == SEAT_KIND_OWN) {
         OwnAccount own;

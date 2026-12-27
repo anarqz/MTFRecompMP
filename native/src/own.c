@@ -11,6 +11,7 @@
 #include "seatapi.h"
 
 #include <ctype.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,40 +40,78 @@ static int same(const char *a, const char *b) {
     return *a == *b;
 }
 
-static void slot_key(const char *origin, const char *field, char *out, size_t cap) {
+static uint64_t slot_of(const char *origin) {
     uint64_t h = 1469598103934665603ull;   // FNV-1a, as 0.2.x
     for (const char *p = origin; *p; p++) h = (h ^ (uint64_t)(unsigned char)tolower((unsigned char)*p)) * 1099511628211ull;
-    snprintf(out, cap, "acct.%016llx.%s", (unsigned long long)h, field);
+    return h;
 }
-static void slot_get(const char *origin, const char *field, char *out, size_t cap) {
+static void slot_get(uint64_t slot, const char *field, char *out, size_t cap) {
     char key[48];
-    slot_key(origin, field, key, sizeof key);
+    snprintf(key, sizeof key, "acct.%016" PRIx64 ".%s", slot, field);
     own_setting(key, NULL, out, cap);
 }
-static void slot_put(const char *origin, const char *field, const char *value) {
+static void slot_put(uint64_t slot, const char *field, const char *value) {
     char key[48];
-    slot_key(origin, field, key, sizeof key);
+    snprintf(key, sizeof key, "acct.%016" PRIx64 ".%s", slot, field);
     own_setting_set(key, value);
 }
 
-static int slot_read(const char *origin, OwnAccount *a) {
+static int slot_read(uint64_t slot, OwnAccount *a) {
     char consent[8];
     memset(a, 0, sizeof *a);
-    slot_get(origin, "name", a->name, sizeof a->name);
-    slot_get(origin, "pin", a->pin, sizeof a->pin);
-    slot_get(origin, "consent", consent, sizeof consent);
+    slot_get(slot, "name", a->name, sizeof a->name);
+    slot_get(slot, "pin", a->pin, sizeof a->pin);
+    slot_get(slot, "consent", consent, sizeof consent);
     a->consent = !strcmp(consent, "1");
     if (!seatapi_name_ok(a->name)) memset(a, 0, sizeof *a);
     if (!seatapi_pin_ok(a->pin)) a->pin[0] = 0;
     return a->name[0] != 0;
 }
+
+// The account of this place, and its slot: the one of its address. But the official server may have had another address,
+// under which its accounts are then: the one that the list had last, those that it had before 0.3.2, as finished keys, or
+// those that this version saw since (`official_slots`, "key,key,..."); and the other way round, while the player still is
+// at an older address. A slot of another server that is in the list too is never looked at. An own slot with a server and no name: signed out here, so there is nothing to look for.
+enum { OLDER_LISTED = 8, OLDER = 3 + OLDER_LISTED };
+static uint64_t official_slot(int i) {   // i below OLDER; 0: none
+    static const uint64_t known[] = {0xce5c64ee9b247a1cull, 0x55da767b3da7e096ull};
+    char v[300];
+    if (i && i < 3) return known[i - 1];
+    if (!own_setting(i ? "official_slots" : "official", NULL, v, sizeof v)) return 0;
+    if (!i) return slot_of(v);
+    return strlen(v) >= (size_t)(i - 3) * 17 + 16 ? strtoull(v + (i - 3) * 17, NULL, 16) : 0;
+}
+static int slot_older(const char *origin, int i, uint64_t *slot, OwnAccount *a) {   // 1: an account is there
+    char v[300];
+    const uint64_t mine = slot_of(origin);
+    const int listed = net_listed(origin);
+    int official = listed > 0;
+    for (int k = 0; k < OLDER && listed < 0 && !official; k++) official = official_slot(k) == mine;
+    memset(a, 0, sizeof *a);
+    *slot = official_slot(i);
+    if (!official || !*slot || *slot == mine) return 0;
+    slot_get(*slot, "server", v, sizeof v);
+    if (!v[0] || seatapi_is_identity(v)) return 0;
+    const int theirs = net_listed(v);
+    return (theirs < 0 || (theirs > 0 && listed < 0)) && slot_read(*slot, a);
+}
+static uint64_t slot_find(const char *origin, OwnAccount *a) {
+    const uint64_t mine = slot_of(origin);
+    uint64_t slot;
+    char v[300];
+    if (slot_read(mine, a)) return mine;
+    slot_get(mine, "server", v, sizeof v);
+    for (int i = 0; i < OLDER && !v[0]; i++)
+        if (slot_older(origin, i, &slot, a)) return slot;
+    memset(a, 0, sizeof *a);
+    return mine;
+}
+
 // acct.list = "key,key,...": the settings can't be listed.
-static void list_set(const char *origin, int on) {
+static void list_set(uint64_t slot, int on) {
     enum { MOST = 16 };
-    char key[48], list[MOST * 17 + 1], next[sizeof list] = "";
-    slot_key(origin, "", key, sizeof key);
-    char *mine = key + 5;   // after "acct."
-    mine[16] = 0;
+    char mine[20], list[MOST * 17 + 1], next[sizeof list] = "";
+    snprintf(mine, sizeof mine, "%016" PRIx64, slot);
     size_t n = 0;
     int count = 0;
     own_setting("acct.list", NULL, list, sizeof list);
@@ -86,20 +125,20 @@ static void list_set(const char *origin, int on) {
     if (on && count < MOST) snprintf(next + n, sizeof next - n, "%s%s", n ? "," : "", mine);
     own_setting_set("acct.list", next);
 }
-static void slot_write(const char *origin, int identity, const OwnAccount *a) {
+static void slot_write(uint64_t slot, const char *origin, int identity, const OwnAccount *a) {
     char server[300];
-    list_set(origin, a->name[0] != 0);
+    list_set(slot, a->name[0] != 0);
     snprintf(server, sizeof server, "%s%s", origin, identity ? SEATAPI_IDENTITY_TAG : "");
-    slot_put(origin, "server", a->name[0] ? server : NULL);
-    slot_put(origin, "name", a->name);
-    slot_put(origin, "pin", a->pin);
-    slot_put(origin, "consent", a->name[0] ? (a->consent ? "1" : "0") : NULL);
+    slot_put(slot, "server", a->name[0] ? server : NULL);
+    slot_put(slot, "name", a->name);
+    slot_put(slot, "pin", a->pin);
+    slot_put(slot, "consent", a->name[0] ? (a->consent ? "1" : "0") : NULL);
     if (a->name[0]) return;
     static const char *const more[] = {"discord", "privacy"};   // 0.2.x's
     for (int i = 0; i < 2; i++) {
         char v[80];
-        slot_get(origin, more[i], v, sizeof v);
-        if (v[0]) slot_put(origin, more[i], NULL);
+        slot_get(slot, more[i], v, sizeof v);
+        if (v[0]) slot_put(slot, more[i], NULL);
     }
 }
 
@@ -117,10 +156,40 @@ static void in_use_read(OwnAccount *a) {
     own_setting("pin", NULL, a->pin, sizeof a->pin);
     a->consent = own_setting("consent18", NULL, v, sizeof v) && !strcmp(v, "1");
 }
-static void in_use_write(const OwnAccount *a) {
+static void in_use_write(const OwnAccount *a, const char *server) {   // server: whose it is, NULL for an Identity's
+    own_setting_set("pin_server", a->name[0] ? server : NULL);
     own_setting_set("pin_name", a->name);
     own_setting_set("pin", a->pin);
     own_setting_set("consent18", a->consent ? "1" : "0");
+}
+
+static int in_slot_of_another(uint64_t slot, const char *base, const OwnAccount *a) {
+    OwnAccount kept;
+    char v[300];
+    slot_get(slot, "server", v, sizeof v);
+    const int r = !same(v, base) && slot_read(slot, &kept) && same(kept.name, a->name) && !strcmp(kept.pin, a->pin);
+    memset(&kept, 0, sizeof kept);
+    return r;
+}
+// A launcher may have written another server as `seat`, and nothing else: the account in use is still the one of the server
+// before, and its PIN is for that one alone. It is known by its slot, and by `pin_server`, which 0.3.2 notes beside it.
+static void in_use_check(void) {
+    char base[256], v[300], list[16 * 17 + 1];
+    int identity, others = 0;
+    OwnAccount a, mine;
+    if (!in_use(base, sizeof base, &identity) || identity) return;
+    in_use_read(&a);
+    slot_find(base, &mine);
+    if (a.pin[0] && (!same(mine.name, a.name) || strcmp(mine.pin, a.pin))) {
+        if (own_setting("pin_server", NULL, v, sizeof v) && !same(v, base)) others = in_slot_of_another(slot_of(v), base, &a);
+        own_setting("acct.list", NULL, list, sizeof list);
+        for (size_t i = 0, n = strlen(list); i + 16 <= n && !others; i += 17) others = in_slot_of_another(strtoull(list + i, NULL, 16), base, &a);
+        if (others) {
+            mod_log("own account: the one in use is another server's");
+            in_use_write(&mine, base);
+        }
+    }
+    memset(&a, 0, sizeof a), memset(&mine, 0, sizeof mine);
 }
 
 static int kept_read(const char *server, OwnAccount *a) {
@@ -128,13 +197,13 @@ static int kept_read(const char *server, OwnAccount *a) {
     int identity;
     memset(a, 0, sizeof *a);
     if (!seatapi_base(server, base, sizeof base)) return 0;
+    in_use_check();
     if (in_use(origin, sizeof origin, &identity) && !identity && same(origin, base)) {
         in_use_read(a);
         if (!seatapi_name_ok(a->name)) memset(a, 0, sizeof *a);
         if (!seatapi_pin_ok(a->pin)) a->pin[0] = 0;
-    } else {
-        slot_read(base, a);
     }
+    if (!a->name[0]) slot_find(base, a);
     char name[64], pin[SEATAPI_SECRET_MAX + 1];   // a developer's
     if (own_setting(NULL, "MTFMP_PIN_NAME", name, sizeof name) && seatapi_name_ok(name)) {
         if (!same(name, a->name)) memset(a, 0, sizeof *a);
@@ -156,8 +225,8 @@ static void kept_write(const char *server, const OwnAccount *a) {
     char base[256], origin[256];
     int identity;
     if (!seatapi_base(server, base, sizeof base)) return;
-    slot_write(base, 0, a);
-    if (in_use(origin, sizeof origin, &identity) && !identity && same(origin, base)) in_use_write(a);
+    slot_write(slot_of(base), base, 0, a);
+    if (in_use(origin, sizeof origin, &identity) && !identity && same(origin, base)) in_use_write(a, base);
 }
 
 void own_keep(const char *server, const OwnAccount *a) {
@@ -166,9 +235,115 @@ void own_keep(const char *server, const OwnAccount *a) {
     plat_unlock(&g_kept);
 }
 
+// Signed out: this account goes from every slot where it would be found again, by this version or by one before. Another
+// player's account in an older slot stays there, and isn't signed in by itself.
 void own_forget(const char *server) {
-    OwnAccount none = {0};
-    own_keep(server, &none);
+    const OwnAccount none = {0};
+    OwnAccount a, was;
+    char base[256];
+    if (!seatapi_base(server, base, sizeof base)) return;
+    plat_lock(&g_kept);
+    kept_read(server, &was);
+    if (was.name[0]) {
+        int others = 0;
+        uint64_t slot;
+        kept_write(server, &none);
+        for (int i = 0; i < OLDER; i++) {
+            if (!slot_older(base, i, &slot, &a)) continue;
+            if (same(a.name, was.name)) slot_write(slot, base, 0, &none);
+            else others = 1;
+        }
+        if (others) slot_put(slot_of(base), "server", base);
+    }
+    plat_unlock(&g_kept);
+    memset(&a, 0, sizeof a), memset(&was, 0, sizeof was);
+}
+
+// An address of the player's own network, or of this PC. Infinity's list never has one, so nothing takes its place by
+// itself, not even when an earlier version didn't note who chose it.
+static int own_network(const char *base) {
+    char host[256];
+    const char *p = strstr(base, "://");
+    p = p ? p + 3 : base;
+    if (*p == '[') {
+        unsigned first = 0;
+        return !strncmp(p, "[::1]", 5) || (sscanf(p + 1, "%4x", &first) == 1 && ((first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80));
+    }
+    size_t n = 0;
+    for (; p[n] && !strchr(":/", p[n]) && n + 1 < sizeof host; n++) host[n] = (char)tolower((unsigned char)p[n]);
+    host[n] = 0;
+    if (!strchr(host, '.') || (n > 6 && !strcmp(host + n - 6, ".local"))) return 1;   // localhost too
+    unsigned a, b, c, d;
+    char more;
+    if (sscanf(host, "%3u.%3u.%3u.%3u%c", &a, &b, &c, &d, &more) != 4) return 0;
+    return a == 10 || a == 127 || (a == 172 && b / 16 == 1) || (a == 192 && b == 168) || (a == 169 && b == 254);
+}
+
+// ---- the server in use: `seat`, else the official one that the list had last, `official`. Beside them, new in 0.3.2,
+// `seat_by` is "list <address>" or "typed <address>" for what this mod wrote as seat (another address there is a launcher's).
+static int current(char *base, size_t cap) {
+    char v[256], by[300];
+    if (own_setting(NULL, "MTFMP_SEAT", v, sizeof v)) {   // a developer's
+        if (!seatapi_base(v, base, cap)) base[0] = 0;
+        return OWN_KEPT;
+    }
+    if (own_setting("seat", NULL, v, sizeof v) && seatapi_base(v, base, cap)) {
+        if (own_network(base)) return OWN_KEPT;
+        if (!own_setting("seat_by", NULL, by, sizeof by)) return OWN_BY_LIST;
+        const char *at = strchr(by, ' ');
+        return !at || !same(at + 1, base) || !strncmp(by, "typed ", 6) ? OWN_KEPT : OWN_BY_LIST;
+    }
+    if (!own_setting("official", NULL, v, sizeof v) || !seatapi_base(v, base, cap)) base[0] = 0;
+    return OWN_NOT_CHOSEN;
+}
+
+int own_seat(char *base, size_t cap) {
+    plat_lock(&g_kept);
+    const int r = current(base, cap);
+    plat_unlock(&g_kept);
+    return r;
+}
+
+int own_official(const char *base) {
+    char was[256];
+    const int listed = net_listed(base);
+    return listed < 0 ? own_setting("official", NULL, was, sizeof was) && same(base, was) : listed;
+}
+
+int own_remember(const char *official) {
+    char was[256];
+    int news = 0;
+    OwnAccount a;
+    plat_lock(&g_kept);
+    if (!own_setting("official", NULL, was, sizeof was) || !same(was, official)) {
+        // it has another address now: its account goes with it, and stays where it was too
+        const uint64_t mine = slot_of(official);
+        if (slot_find(official, &a) != mine) slot_write(mine, official, 0, &a);
+        char origin[256];
+        OwnAccount used;
+        int identity;
+        in_use_read(&used);   // what an older version reads
+        if (a.name[0] && !used.name[0] && in_use(origin, sizeof origin, &identity) && !identity && same(origin, official)) in_use_write(&a, official);
+        memset(&a, 0, sizeof a), memset(&used, 0, sizeof used);
+        char key[20], list[OLDER_LISTED * 17 + 1], next[sizeof list + 20];
+        snprintf(key, sizeof key, "%016" PRIx64, slot_of(was));
+        own_setting("official_slots", NULL, list, sizeof list);
+        if (was[0] && !strstr(list, key)) {   // the newest first
+            snprintf(next, sizeof next, "%s%s%s", key, list[0] ? "," : "", list);
+            next[OLDER_LISTED * 17 - 1] = 0;
+            own_setting_set("official_slots", next);
+        }
+        own_setting_set("official", official);
+        news = 1;
+    }
+    plat_unlock(&g_kept);
+    return news;
+}
+
+static void chosen_by(const char *base, int typed) {
+    char by[300];
+    snprintf(by, sizeof by, "%s %s", typed ? "typed" : "list", base);
+    own_setting_set("seat_by", by);
 }
 
 static void kept_select(const char *server, const char *identity) {
@@ -176,40 +351,46 @@ static void kept_select(const char *server, const char *identity) {
     int was_identity = 0;
     OwnAccount a;
     if (!seatapi_base(server, base, sizeof base) || !seatapi_base(identity[0] ? identity : server, now, sizeof now)) return;
+    in_use_check();
     int had = in_use(was, sizeof was, &was_identity);
     if (!had || !same(was, now) || was_identity != (identity[0] != 0)) {
         OwnAccount kept;
         in_use_read(&a);
         char discord[8];
-        if (had && a.name[0] && !slot_read(was, &kept)) {
-            slot_write(was, was_identity, &a);
+        if (had && a.name[0] && !slot_read(slot_of(was), &kept)) {
+            slot_write(slot_of(was), was, was_identity, &a);
             own_setting("pin_discord", NULL, discord, sizeof discord);
-            slot_put(was, "discord", discord);
+            slot_put(slot_of(was), "discord", discord);
         }
         // what an older version reads of the account in use is this place's from here on, or nobody's
-        slot_read(now, &a);
-        in_use_write(&a);
+        const uint64_t slot = slot_find(now, &a);
+        in_use_write(&a, identity[0] ? NULL : base);
         own_setting_set("identity", identity[0] ? now : NULL);
         own_setting_set("identity_name", NULL);
-        slot_get(now, "discord", discord, sizeof discord);
+        slot_get(slot, "discord", discord, sizeof discord);
         own_setting_set("pin_discord", discord);
         memset(&kept, 0, sizeof kept);
     }
     memset(&a, 0, sizeof a);
+    if (!own_setting("seat", NULL, was, sizeof was)) chosen_by(base, 0);
     own_setting_set("seat", base);
 }
 
-void own_select(const char *server, const char *identity) {
+void own_select(const char *server, const char *identity, int typed) {
+    char base[256], was[256];
+    if (!seatapi_base(server, base, sizeof base)) return;
     plat_lock(&g_kept);
+    const int new = current(was, sizeof was) == OWN_NOT_CHOSEN || !same(was, base);
     kept_select(server, identity);
+    if (new || typed) chosen_by(base, typed);   // else it stays whose choice it was
     plat_unlock(&g_kept);
 }
 
 void own_follow(const char *server, const char *identity) {
-    char seat[256], base[256];
+    char v[8], base[256];
     plat_lock(&g_kept);
-    if (own_setting("seat", NULL, seat, sizeof seat) && seatapi_base(seat, base, sizeof base) && !strcmp(base, server))
-        kept_select(server, identity);
+    current(base, sizeof base);
+    if (!own_setting(NULL, "MTFMP_SEAT", v, sizeof v) && !strcmp(base, server)) kept_select(server, identity);
     plat_unlock(&g_kept);
 }
 

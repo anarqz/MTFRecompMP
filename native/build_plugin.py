@@ -18,6 +18,7 @@ report; and npln/mod-core, the client of the seat server. Needs Zig 0.15+ and Ru
 cargo-zigbuild (cargo install cargo-zigbuild) and rustup target add x86_64-unknown-linux-gnu.
 """
 import argparse
+import ipaddress
 import json
 import os
 import pathlib
@@ -49,14 +50,13 @@ MOD_ID = "mtfmp"
 GAME_ID = "mtfrecompmp"          # at Infinity
 # The App ID of the mod's app on Infinity's site: no secret. (The game's id alone does for infinity-dev, not for Infinity.)
 APP_ID = "app_mtfrecompmp_84bbec86b8d90c90774f7d15"
-OFFICIAL_SERVER = "https://mtfrecompmp.infinitymp.dev"   # a friend is followed there also when the server list can't be read
 MOD_NAME = "MTFRecompMP"
 MOD_REPO = "anarqz/MTFRecompMP"   # the updater's GitHub repo
 RUNTIME_NAME = "mtf-recompiled"
 ENV = "MTFMP"
+# (no default server: which one is the official one is Infinity's list's to say, and package() looks for any address)
 PRODUCT = [*modcore.product_defines(id=MOD_ID, game=GAME_ID),
-           *parts.defines(id=MOD_ID, name=MOD_NAME, repo=MOD_REPO, env=ENV), f'-D{ENV}_APP_ID="{APP_ID}"',
-           f'-D{ENV}_OFFICIAL_SERVER="{OFFICIAL_SERVER}"']
+           *parts.defines(id=MOD_ID, name=MOD_NAME, repo=MOD_REPO, env=ENV), f'-D{ENV}_APP_ID="{APP_ID}"']
 
 SOURCES = [
     "plugin.c",
@@ -80,6 +80,10 @@ SOURCES = [
 TARGETS = {"windows": ("x86_64-windows-gnu", f"{MOD_ID}.dll"), "linux": ("x86_64-linux-gnu.2.31", f"lib{MOD_ID}.so")}
 WARN = ["-Wall", "-Wextra", "-Werror", "-std=c11"]
 INCLUDE = ["-I", str(SRC), "-I", str(modcore.SRC), "-I", str(SDK), "-I", str(SDK / "include"), "-I", str(SDK / "parts" / "include")]
+# No game server's address is in what players get: Infinity's own two names are all there is of its network. (The compiler
+# keeps the end of id.infinitymp.dev as a text of its own in Infinity's library, which also has 1.1.1.1.)
+A_SERVER = re.compile(rb"(?i)([a-z0-9-]+(?:\.[a-z0-9-]+)*)\.(?:infinitymp|anarqz)\.dev|(?<![\d.])((?:\d{1,3}\.){3}\d{1,3})(?![\d.])")
+NOT_GAME_SERVERS = {b"id", b"d", b"beholder"}
 # What is taken of the mod core: the seat server's client, and the system layer under it
 SEAT_CLIENT = {
     "windows": (["seatapi.c", "plat_win.c", "plat_http_win.c", "plat_secret_win.c"], ["-lws2_32", "-lwinhttp", "-lcrypt32"]),
@@ -291,8 +295,27 @@ def copy_package():
     shutil.copy2(ROOT / "CHANGELOG.md", mod_dir() / "CHANGELOG.md")
 
 
+def game_server(data, library=False):
+    """The address of a server that these bytes have, as text or as Windows' wide text; "" when there is none. library:
+    they are Infinity's, where another text may stand right before the end of id.infinitymp.dev."""
+    wide = b"\n".join(m[0][::2] for m in re.finditer(rb"(?:[ -~]\0){7,}", data))
+    for m in [*A_SERVER.finditer(data), *A_SERVER.finditer(wide)]:
+        if m[1] and m[1].lower() not in NOT_GAME_SERVERS and not (library and m[1].endswith(b"d") and m.string[:m.start()][-3:] != b"://"):
+            return m[0].decode()
+        if m[2] and m[2] != b"1.1.1.1":
+            try:
+                if ipaddress.ip_address(m[2].decode()).is_global:
+                    return m[0].decode()
+            except ValueError:   # a number too large: no address
+                pass
+    return ""
+
+
 def package():
     """mtfmp-mod-<version>.zip: mod folder under mtfmp/, preserving Unix executable modes for Linux."""
+    for f in sorted(mod_dir().rglob("*")):
+        if f.is_file() and (server := game_server(f.read_bytes(), f.name in [name for _, name in LIBRARY.values()])):
+            sys.exit(f"{f.relative_to(BUILD)} has a server's address, {server}: not packaged")
     zpath = BUILD / f"{MOD_ID}-mod-{version()}.zip"
     runs = {f"{MOD_ID}-updater", f"{MOD_ID}-updater.sh"}
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
@@ -328,6 +351,12 @@ def check_report(folder):
 
 def test(zig):
     """Build and run native/tests/test_plugin.c against a fake runtime + seat_with_ca.py."""
+    for has, text in ((0, "https://id.infinitymp.dev https://beholder.anarqz.dev anarqz.dev 127.0.0.1 0.0.0.0 1.2.3"), (1, "x.infinitymp.dev"),
+                      (1, "http://8.8.8.8:7002"), (1, "https://Play.id.anarqz.dev/")):
+        for data in (text.encode(), b"\0\1" + text.encode("utf-16-le"), b"\1" + text.encode("utf-16-le")):
+            assert bool(game_server(data)) == bool(has), (text, data)
+    assert game_server(b"another textd.infinitymp.dev") and not game_server(b"another textd.infinitymp.dev", True)
+    assert game_server(b"https://world.infinitymp.dev", True)
     n_langs, n_keys = check_and_merge_catalogs()
     print(f"catalogs: OK ({n_langs} languages, {n_keys} mod keys)", flush=True)
     target = "windows" if sys.platform == "win32" else "linux"

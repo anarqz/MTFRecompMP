@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "Chấp nhận chính sách quyền riêng tư để chơi trực tuyến.",
   "mtfmp.seat.infinity_no": "Infinity không cho phép bạn chơi trên máy chủ này.",
   "mtfmp.seat.need_consent": "Trước tiên hãy chấp nhận chính sách quyền riêng tư của máy chủ (F1 -> Mods).",
+  "mtfmp.seat.no_list": "Không đọc được danh sách máy chủ. Đang thử lại...",
+  "mtfmp.seat.no_official": "Hiện không có máy chủ chính thức. Hãy chọn một máy chủ bên dưới.",
   "mtfmp.seat.old": "Phiên bản MTFRecompMP này quá cũ. Hãy cập nhật để chơi trực tuyến.",
   "mtfmp.seat.sign_in": "Đăng nhập để chơi trực tuyến.",
   "mtfmp.server.address": "Địa chỉ của máy chủ khác",

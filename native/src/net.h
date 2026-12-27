@@ -37,9 +37,17 @@ typedef struct NetServer {
     int ms;                             // how far: -1 not known
 } NetServer;
 enum { NET_SERVERS = 60 };
+void net_browse(void);                  // the list, for the mod itself: of its servers only the official ones are asked
+uint32_t net_later(uint32_t ms);        // when to try again: that, and up to a quarter more, so that not all do it at once
 void net_look(void);                    // a page shows the list: read it again now and then
 int net_servers(NetServer *out, int cap, int *failed);   // official ones first, then the nearest
-void net_choose(const char *address);   // the player wants to play there: looks at the server, then takes it
+void net_choose(const char *address, int typed);   // the player wants to play there: looks at the server, then takes it
+int net_listed(const char *base);       // -1: not in the list; 1: its official server, as the list says; else 0
+enum { NET_LIST_NONE /* yet */, NET_LIST_FAILED, NET_LIST_READ };
+int net_list(int *officials);           // how the list is, and how many official servers it has
+// The server in use didn't answer, more than once. When it is no longer in the list, and the player didn't type it, the
+// official one of the list takes its place.
+void net_silent(const char *base);
 void net_apply(void);                   // seat_apply, on the worker
 
 // What the last question to the network or a server came to, for the page that asked. 0: nothing to say.
@@ -60,8 +68,15 @@ int own_setting(const char *key, const char *env, char *out, size_t cap);   // t
 int own_setting_set(const char *key, const char *value);
 // The player's account on this server, never another server's or Infinity's. 1 with a name.
 int own_read(const char *server, OwnAccount *out);
+// The server in use into base, "" when there is none yet. Nobody chose one: it is the official one that the list had last;
+// this mod took it from the list, or a version before 0.3.2 did or the player typed it there; or it is to stay, as the
+// player typed it or a launcher wrote it.
+enum { OWN_NOT_CHOSEN, OWN_BY_LIST, OWN_KEPT };
+int own_seat(char *base, size_t cap);
+int own_official(const char *base);     // 1: the list calls it official, or did when it was last in it
+int own_remember(const char *official);    // 1: it was another one; the list's official server, for a start without the list
 // server is the one in use from now on; identity: whose accounts it takes ("" its own).
-void own_select(const char *server, const char *identity);
+void own_select(const char *server, const char *identity, int typed);
 void own_follow(const char *server, const char *identity);   // the same, if server still is the one in use
 void own_policy_changed(const char *server);   // what the player accepted is out of date: they are asked again
 void own_keep(const char *server, const OwnAccount *account);

@@ -34,6 +34,8 @@
   "mtfmp.privacy.consent_prompt": "Acepta a política de privacidade para xogar en liña.",
   "mtfmp.seat.infinity_no": "Infinity non che deixa xogar neste servidor.",
   "mtfmp.seat.need_consent": "Primeiro acepta a política de privacidade do servidor (F1 -> Mods).",
+  "mtfmp.seat.no_list": "Non se pode ler a lista de servidores. Tentándoo de novo...",
+  "mtfmp.seat.no_official": "Agora mesmo non hai ningún servidor oficial. Escolle un servidor abaixo.",
   "mtfmp.seat.old": "Esta versión de MTFRecompMP é demasiado antiga. Actualízaa para xogar en liña.",
   "mtfmp.seat.sign_in": "Inicia sesión para xogar en liña.",
   "mtfmp.server.address": "Enderezo doutro servidor",
