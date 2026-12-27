@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "قد يفيد تسجيل الخروج ثم الدخول من جديد.",
   "mtfmp.account.next_start": "MTFRecompMP: أنت متصل باللعب عبر الإنترنت بالفعل. يسري تغيير حسابك عند تشغيل اللعبة في المرة القادمة.",
   "mtfmp.friends.cancel": "إلغاء",
   "mtfmp.friends.invitations": "الدعوات",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "أنت على هذا الخادم بالفعل. ابحث عن صديقك داخل اللعبة.",
   "mtfmp.server.list_failed": "تتعذر قراءة قائمة الخوادم الآن.",
   "mtfmp.server.looking": "جارٍ البحث عن خوادم...",
+  "mtfmp.server.moved": "MTFRecompMP: أنت تلعب الآن على {server}.",
   "mtfmp.server.next_start": "MTFRecompMP: أنت متصل باللعب عبر الإنترنت بالفعل. سيُستخدم {server} عند تشغيل اللعبة في المرة القادمة.",
   "mtfmp.server.not_ours": "هذا الخادم ليس لهذه اللعبة.",
   "mtfmp.server.official": "الخوادم الرسمية",
   "mtfmp.server.offline": "لا يستجيب أي خادم هناك.",
   "mtfmp.server.title": "الخادم",
+  "mtfmp.server.unchecked": "صديقك يلعب على {server}، لكن تتعذر قراءة قائمة الخوادم للتحقق منه. حاول لاحقا.",
+  "mtfmp.server.unlisted": "صديقك يلعب على {server}، وهو غير موجود في قائمة الخوادم. إن كنت تثق به فاكتبه في صفحة الحساب.",
   "mtfmp.server.use": "استخدام هذا الخادم"
 }

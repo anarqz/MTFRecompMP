@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Keluar lalu masuk lagi mungkin membantu.",
   "mtfmp.account.next_start": "MTFRecompMP: kamu sudah online. Perubahan akunmu berlaku saat game dibuka lagi nanti.",
   "mtfmp.friends.cancel": "Batal",
   "mtfmp.friends.invitations": "Undangan",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Kamu sudah ada di server itu. Cari temanmu di dalam game.",
   "mtfmp.server.list_failed": "Daftar server tidak bisa dibaca sekarang.",
   "mtfmp.server.looking": "Mencari server...",
+  "mtfmp.server.moved": "MTFRecompMP: sekarang kamu bermain di {server}.",
   "mtfmp.server.next_start": "MTFRecompMP: kamu sudah online. {server} dipakai saat game dibuka lagi nanti.",
   "mtfmp.server.not_ours": "Server itu bukan untuk game ini.",
   "mtfmp.server.official": "Server resmi",
   "mtfmp.server.offline": "Tidak ada server yang menjawab di sana.",
   "mtfmp.server.title": "Server",
+  "mtfmp.server.unchecked": "Temanmu bermain di {server}, tetapi daftar server tidak bisa dibaca untuk memeriksanya. Coba lagi nanti.",
+  "mtfmp.server.unlisted": "Temanmu bermain di {server}, yang tidak ada di daftar server. Jika kamu memercayainya, ketik di halaman akun.",
   "mtfmp.server.use": "Pakai server ini"
 }

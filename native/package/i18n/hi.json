@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "साइन आउट करके फिर से साइन इन करने से मदद मिल सकती है।",
   "mtfmp.account.next_start": "MTFRecompMP: आप पहले से ऑनलाइन हैं। खाते का बदलाव गेम अगली बार शुरू होने पर लागू होगा।",
   "mtfmp.friends.cancel": "रद्द करें",
   "mtfmp.friends.invitations": "आमंत्रण",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "आप पहले से उस सर्वर पर हैं। गेम में अपने दोस्त को ढूँढें।",
   "mtfmp.server.list_failed": "सर्वर सूची अभी पढ़ी नहीं जा सकती।",
   "mtfmp.server.looking": "सर्वर खोजे जा रहे हैं...",
+  "mtfmp.server.moved": "MTFRecompMP: अब आप {server} पर खेल रहे हैं।",
   "mtfmp.server.next_start": "MTFRecompMP: आप पहले से ऑनलाइन हैं। गेम अगली बार शुरू होने पर {server} इस्तेमाल होगा।",
   "mtfmp.server.not_ours": "वह सर्वर इस गेम के लिए नहीं है।",
   "mtfmp.server.official": "आधिकारिक सर्वर",
   "mtfmp.server.offline": "वहाँ कोई सर्वर जवाब नहीं दे रहा।",
   "mtfmp.server.title": "सर्वर",
+  "mtfmp.server.unchecked": "आपका दोस्त {server} पर खेल रहा है, लेकिन जाँचने के लिए सर्वर सूची पढ़ी नहीं जा सकती। बाद में फिर कोशिश करें।",
+  "mtfmp.server.unlisted": "आपका दोस्त {server} पर खेल रहा है, जो सर्वर सूची में नहीं है। अगर आपको उस पर भरोसा है, तो उसे खाता पेज पर लिखें।",
   "mtfmp.server.use": "यह सर्वर इस्तेमाल करें"
 }

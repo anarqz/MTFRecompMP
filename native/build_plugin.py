@@ -60,6 +60,7 @@ SOURCES = [
     "plugin.c",
     "config.c",
     "log.c",
+    "clean.c",
     "i18n.c",
     "core_host.c",
     "ui.c",
@@ -76,7 +77,7 @@ SOURCES = [
 # Linux: glibc 2.31, so the library also loads on older distributions and container runtimes.
 TARGETS = {"windows": ("x86_64-windows-gnu", f"{MOD_ID}.dll"), "linux": ("x86_64-linux-gnu.2.31", f"lib{MOD_ID}.so")}
 WARN = ["-Wall", "-Wextra", "-Werror", "-std=c11"]
-INCLUDE = ["-I", str(SRC), "-I", str(modcore.SRC), "-I", str(SDK / "include"), "-I", str(SDK / "parts" / "include")]
+INCLUDE = ["-I", str(SRC), "-I", str(modcore.SRC), "-I", str(SDK), "-I", str(SDK / "include"), "-I", str(SDK / "parts" / "include")]
 # What is taken of the mod core: the seat server's client, and the system layer under it
 SEAT_CLIENT = {
     "windows": (["seatapi.c", "plat_win.c", "plat_http_win.c", "plat_secret_win.c"], ["-lws2_32", "-lwinhttp", "-lcrypt32"]),
@@ -305,6 +306,24 @@ def package():
     return zpath
 
 
+def check_report(folder):
+    """The bug report that test_plugin.c made: this version's logs, and no address in them."""
+    made = list(folder.glob("*.zip"))
+    if len(made) != 1:
+        sys.exit(f"bug report: {len(made)} zips")
+    with zipfile.ZipFile(made[0]) as z:
+        inside = {n: z.read(n).decode("utf-8", "replace") for n in z.namelist()}
+    said = "\n".join(inside.values())
+    faults = [f"{x} is in it" for x in ("203.0.113", "example.net", "127.0.0.1", "an old line") if x in said]
+    faults += [f"no {n}" for n in ("mtfmp.log", "mtf-recompiled/mtf.log", "mtf-recompiled/mtf.ini") if n not in inside]
+    faults += [f"{p.name} is still there" for p in folder.glob("bug-*")]
+    if "peer <address>:5000 at http://<address>/x" not in inside.get("mtf-recompiled/mtf.log", ""):
+        faults.append("mtf.log isn't as it should be")
+    if faults:
+        sys.exit(f"bug report {sorted(inside)}: " + ", ".join(faults))
+    print(f"bug report: {sorted(inside)}, without addresses", flush=True)
+
+
 def test(zig):
     """Build and run native/tests/test_plugin.c against a fake runtime + seat_with_ca.py."""
     n_langs, n_keys = check_and_merge_catalogs()
@@ -341,9 +360,18 @@ def test(zig):
             env.pop("MTFMP_PIN_NAME", None)
             env.pop("MTFMP_PIN", None)
             env.pop("MTFMP_SERVER", None)
-            r = subprocess.run([str(out), tmp, str(portfile)], env=env)
+            game = pathlib.Path(tmp) / "game"
+            mod, logs = game / "mods" / MOD_ID, game / "logs"
+            mod.mkdir(parents=True)
+            logs.mkdir()
+            ours = f"{MOD_NAME} {version()} on mtf-recompiled 0.1.0, game 1.1.1\n"
+            (logs / "mtf.log").write_text(ours + "peer 203.0.113.7:5000 at http://play.example.net:7000/x\n", encoding="utf-8")
+            (logs / "mtf.1.log").write_text(ours.replace(version(), "0.3.0") + "an old line\n", encoding="utf-8")
+            (game / "mtf.ini").write_text("directory=https://play.example.net\n", encoding="utf-8")
+            r = subprocess.run([str(out), str(mod), str(portfile)], env=env)
             if r.returncode != 0:
                 sys.exit(r.returncode)
+            check_report(mod)
         finally:
             seat.kill()
             seat.wait()

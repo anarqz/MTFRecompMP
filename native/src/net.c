@@ -68,7 +68,8 @@ int net_post_text(void (*job)(void *), const char *text) {
 
 // ---- what there is to say
 static PlatLock g_lock = PLAT_LOCK_INIT;   // everything below
-static char g_note[256], g_pass_why[256];
+static char g_note[512], g_pass_why[256];
+static char g_follow[256];                 // where a friend plays, until the server list was looked at
 static NetServer g_servers[NET_SERVERS];
 static int g_nservers, g_list_failed;
 static atomic_int g_measuring;
@@ -184,7 +185,8 @@ void net_look(void) {
     net_release();
 }
 
-static void choose_job(void *address);
+static void follow_job(void *address);
+static void first_job(void *address);
 
 // How far the servers are; and a player who has none yet gets the best one.
 static void measure(void *arg) {
@@ -209,12 +211,25 @@ static void measure(void *arg) {
         n = net_servers(s, NET_SERVERS, NULL);
         for (int i = 0; i < n; i++)
             if (s[i].ms >= 0) {   // one that answers
-                net_post_text(choose_job, s[i].address);
+                net_post_text(first_job, s[i].address);
                 break;
             }
     }
     atomic_store(&g_measuring, 0);
     ui_invalidate();
+}
+
+// Whom the player follows plays there. Not taken: failed, the list can't be read; else it isn't in the list.
+static void not_followed(const char *base, int failed) {
+    static const MtfmpText kTexts[2] = {
+        {K("mtfmp.server.unlisted", "Your friend plays on {server}, which isn't in the server list. If you trust it, type it on the Account page.")},
+        {K("mtfmp.server.unchecked", "Your friend plays on {server}, but the server list can't be read to check it. Try again later.")},
+    };
+    char shown[128], text[sizeof g_note];
+    snprintf(shown, sizeof shown, "%.120s", base);
+    mtfmp_trf(NULL, text, sizeof text, kTexts[failed].key, kTexts[failed].en, "server", shown, NULL);
+    mtfmp_notice(12, kTexts[failed].key, kTexts[failed].en, "server", shown, NULL);
+    net_note_set(text);
 }
 
 static void on_listings(Infinity *inf, const InfinityEvent *e) {
@@ -242,13 +257,25 @@ static void on_listings(Infinity *inf, const InfinityEvent *e) {
         g_nservers = k;
         qsort(g_servers, (size_t)k, sizeof g_servers[0], nearer);
     }
+    char to[sizeof g_follow];
+    int listed = 0;
+    memcpy(to, g_follow, sizeof to);
+    g_follow[0] = 0;
+    for (int i = 0; i < g_nservers; i++) listed |= !strcmp(g_servers[i].address, to);
     plat_unlock(&g_lock);
     if (e->error) mod_log("infinity: the server list can't be read: %s", e->text);
+    if (to[0] && listed && !e->error) net_post_text(follow_job, to);   // before measure: a new player goes there first
+    else if (to[0]) not_followed(to, e->error != 0);
     if (k && !atomic_exchange(&g_measuring, 1) && !plat_thread_start(measure, NULL)) atomic_store(&g_measuring, 0);
 }
 
-static void choose_job(void *address) {
-    char base[256];
+static void in_use(char *base, size_t cap) {   // "": there is none yet
+    char seat[256];
+    if (!own_setting("seat", "MTFMP_SEAT", seat, sizeof seat) || !seatapi_base(seat, base, cap)) base[0] = 0;
+}
+
+static void choose(const char *address, int follows) {
+    char base[256], before[256];   // before: the server in use until now
     SeatApiStatus st;
     memset(&st, 0, sizeof st);
     if (!seatapi_base(address, base, sizeof base)) {
@@ -264,6 +291,7 @@ static void choose_job(void *address) {
         return;
     }
     net_note_set(NULL);
+    in_use(before, sizeof before);
     own_select(base, st.identity);
     mod_log("server: %s (%s) is chosen", base, st.name);
     char here[256];
@@ -272,10 +300,38 @@ static void choose_job(void *address) {
     if (seat_apply() < 0)
         mtfmp_notice(10, K("mtfmp.server.next_start", "MTFRecompMP: you are online already. The next start of the game uses {server}."),
                      "server", st.name[0] ? st.name : base, NULL);
+    else if (follows && strcmp(before, base))
+        mtfmp_notice(10, K("mtfmp.server.moved", "MTFRecompMP: you play on {server} now."), "server", st.name[0] ? st.name : base, NULL);
     ui_invalidate();
 }
+static void choose_job(void *address) { choose(address, 0); }
+static void follow_job(void *address) { choose(address, 1); }
+static void first_job(void *address) {   // for a player who still has none
+    char seat[256];
+    if (!own_setting("seat", "MTFMP_SEAT", seat, sizeof seat)) choose(address, 0);
+}
 
-void net_choose(const char *address) { net_post_text(choose_job, address); }
+void net_choose(const char *address) {
+    plat_lock(&g_lock);
+    g_follow[0] = 0;   // the last word counts
+    plat_unlock(&g_lock);
+    net_post_text(choose_job, address);
+}
+
+// INFINITY_EV_PLAY: a friend's or an inviter's client named this address, or whoever started the game. It is anybody's, so
+// it is taken only when Infinity lists it: on_listings goes on.
+static void follow(Infinity *inf, const char *address) {
+    char base[256], here[256];
+    in_use(here, sizeof here);
+    if (!seatapi_base(address, base, sizeof base) || !strcmp(here, base)) {
+        net_choose(address);   // which says so
+        return;
+    }
+    plat_lock(&g_lock);
+    snprintf(g_follow, sizeof g_follow, "%s", base);
+    plat_unlock(&g_lock);
+    infinity_browse(inf);   // the list, at most ten seconds old
+}
 
 // ---- what Infinity tells
 static void apply_job(void *arg) {
@@ -328,7 +384,7 @@ static void on_event(Infinity *inf, const InfinityEvent *e) {
         }
         break;
     case INFINITY_EV_PLAY:
-        if (e->text[0]) net_choose(e->text);
+        if (e->text[0]) follow(inf, e->text);
         else mod_log("infinity: asked to play in a room, which this game has none of");
         break;
     case INFINITY_EV_ASKED:

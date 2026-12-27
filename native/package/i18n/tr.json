@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Oturumu kapatıp yeniden açmak yardımcı olabilir.",
   "mtfmp.account.next_start": "MTFRecompMP: zaten çevrimiçisin. Hesabındaki değişiklik oyunun bir sonraki açılışında geçerli olur.",
   "mtfmp.friends.cancel": "İptal",
   "mtfmp.friends.invitations": "Davetler",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Zaten o sunucudasın. Arkadaşını oyunda ara.",
   "mtfmp.server.list_failed": "Sunucu listesi şu anda okunamıyor.",
   "mtfmp.server.looking": "Sunucular aranıyor...",
+  "mtfmp.server.moved": "MTFRecompMP: artık {server} üzerinde oynuyorsun.",
   "mtfmp.server.next_start": "MTFRecompMP: zaten çevrimiçisin. Oyunun bir sonraki açılışında {server} kullanılacak.",
   "mtfmp.server.not_ours": "Bu sunucu bu oyun için değil.",
   "mtfmp.server.official": "Resmi sunucular",
   "mtfmp.server.offline": "Orada yanıt veren bir sunucu yok.",
   "mtfmp.server.title": "Sunucu",
+  "mtfmp.server.unchecked": "Arkadaşın {server} üzerinde oynuyor, ama denetlemek için sunucu listesi okunamıyor. Daha sonra yeniden dene.",
+  "mtfmp.server.unlisted": "Arkadaşın {server} üzerinde oynuyor, ama bu sunucu listede yok. Güveniyorsan hesap sayfasında yaz.",
   "mtfmp.server.use": "Bu sunucuyu kullan"
 }

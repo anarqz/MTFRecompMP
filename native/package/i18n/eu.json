@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Baliteke saioa itxi eta berriro hasteak laguntzea.",
   "mtfmp.account.next_start": "MTFRecompMP: dagoeneko sarean zaude. Kontuaren aldaketa jokoa hurrengoan irekitzean aplikatuko da.",
   "mtfmp.friends.cancel": "Utzi",
   "mtfmp.friends.invitations": "Gonbidapenak",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Dagoeneko zerbitzari horretan zaude. Bilatu zure laguna jokoan.",
   "mtfmp.server.list_failed": "Ezin da zerbitzarien zerrenda irakurri orain.",
   "mtfmp.server.looking": "Zerbitzariak bilatzen...",
+  "mtfmp.server.moved": "MTFRecompMP: orain {server} zerbitzarian jokatzen duzu.",
   "mtfmp.server.next_start": "MTFRecompMP: dagoeneko sarean zaude. Jokoa hurrengoan irekitzean {server} erabiliko da.",
   "mtfmp.server.not_ours": "Zerbitzari hori ez da joko honetarakoa.",
   "mtfmp.server.official": "Zerbitzari ofizialak",
   "mtfmp.server.offline": "Ez du zerbitzaririk erantzuten han.",
   "mtfmp.server.title": "Zerbitzaria",
+  "mtfmp.server.unchecked": "Zure laguna {server} zerbitzarian ari da, baina ezin da zerbitzarien zerrenda irakurri hura egiaztatzeko. Saiatu geroago.",
+  "mtfmp.server.unlisted": "Zure laguna {server} zerbitzarian ari da, eta ez dago zerbitzarien zerrendan. Fidagarria bada, idatzi kontuaren orrian.",
   "mtfmp.server.use": "Erabili zerbitzari hau"
 }

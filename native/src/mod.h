@@ -91,6 +91,12 @@ void mtfmp_log_close(void);
 void mod_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void mod_trace(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
+// clean.c: the text without the addresses of computers: IPv4, IPv6, and the host of a URL unless it is Infinity's, GitHub's
+// or Discord's.
+void mod_clean(const char *in, char *out, size_t cap);
+// A copy of a log, cleaned so. has: only when this is in the log (NULL: always). 1 when the copy is there.
+int mod_clean_copy(const char *from, const char *to, const char *has);
+
 // core_host.c
 int mod_same_conversions(const char *text, const char *en);
 void mtfmp_core_log(void *ctx, const char *line);

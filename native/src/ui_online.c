@@ -69,7 +69,7 @@ static Infinity *hold(void) {
 
 // ---- Account
 static void say_note(const MtfUiBuilder *b) {
-    char note[256];
+    char note[512];
     if (net_note(note, sizeof note)) b->text(b, MTF_UI_TONE_WARN, note);
 }
 
@@ -88,7 +88,10 @@ static void infinity_part(const MtfUiBuilder *b) {
         .heading = p_heading, .text = p_text, .busy = p_busy, .button = p_button, .field = p_field, .ask = p_ask,
         .open_url = p_open_url, .translate = p_translate,
     };
+    InfinityAccount a = {.size = sizeof a};
+    infinity_account(inf, &a);
     infinity_page(inf, &ui);
+    if (a.state == INFINITY_ACCOUNT_HELD) b->text(b, MTF_UI_TONE_NORMAL, T(K("mtfmp.account.held", "Signing out and in again may help.")));
     net_release();
 }
 

@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "로그아웃한 뒤 다시 로그인하면 해결될 수 있습니다.",
   "mtfmp.account.next_start": "MTFRecompMP: 이미 온라인 상태입니다. 계정 변경은 다음에 게임을 시작할 때 적용됩니다.",
   "mtfmp.friends.cancel": "취소",
   "mtfmp.friends.invitations": "초대",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "이미 그 서버에 있습니다. 게임에서 친구를 찾아보세요.",
   "mtfmp.server.list_failed": "지금은 서버 목록을 읽을 수 없습니다.",
   "mtfmp.server.looking": "서버를 찾는 중…",
+  "mtfmp.server.moved": "MTFRecompMP: 이제 {server} 서버에서 플레이합니다.",
   "mtfmp.server.next_start": "MTFRecompMP: 이미 온라인 상태입니다. 다음에 게임을 시작할 때 {server} 서버를 씁니다.",
   "mtfmp.server.not_ours": "그 서버는 이 게임용이 아닙니다.",
   "mtfmp.server.official": "공식 서버",
   "mtfmp.server.offline": "그곳에서 응답하는 서버가 없습니다.",
   "mtfmp.server.title": "서버",
+  "mtfmp.server.unchecked": "친구가 {server} 서버에서 플레이 중이지만 서버 목록을 읽을 수 없어 확인하지 못했습니다. 나중에 다시 시도하세요.",
+  "mtfmp.server.unlisted": "친구가 {server} 서버에서 플레이 중이지만 서버 목록에 없습니다. 믿을 수 있는 서버라면 계정 페이지에서 직접 입력하세요.",
   "mtfmp.server.use": "이 서버 사용"
 }

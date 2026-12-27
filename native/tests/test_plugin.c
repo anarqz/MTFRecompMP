@@ -180,7 +180,7 @@ static int fake_setting_set(const char *k, const char *v) {
 
 // ---- Fake MtfUiApi & MtfUiBuilder
 static int g_ui_pages, g_ui_navs, g_ui_tabs, g_ui_headings;
-static MtfUiBuildFn g_account_build_fn, g_friends_build_fn;
+static MtfUiBuildFn g_account_build_fn, g_friends_build_fn, g_bug_build_fn;
 static void *g_account_build_user;
 static void (*g_ui_close_cb)(void *);
 static void *g_ui_close_user;
@@ -196,6 +196,7 @@ static int ui_nav_item(void *ctx, const MtfUiNavItem *item) {
         g_account_build_user = item->user;
     }
     if (item && item->id && !strcmp(item->id, "friends") && item->build) g_friends_build_fn = item->build;
+    if (item && item->id && !strcmp(item->id, "bug") && item->build) g_bug_build_fn = item->build;
     return 1;
 }
 static int ui_tab(void *ctx, const MtfUiTab *t) { (void)ctx; (void)t; g_ui_tabs++; return 1; }
@@ -213,9 +214,19 @@ static int ui_doc_set(void *ctx, const char *id, const char *utf8, size_t len) {
 static const char *ui_text(void *ctx, const char *k, const char *en) { (void)ctx; (void)k; return en; }
 static size_t ui_format(void *ctx, const char *k, const char *en, const char *const *n, const char *const *v,
                         int cnt, char *out, size_t cap) {
-    (void)ctx; (void)k; (void)n; (void)v; (void)cnt;
-    snprintf(out, cap, "%s", en ? en : "");
-    return strlen(out);
+    (void)ctx; (void)k;
+    size_t at = 0;
+    for (const char *p = en ? en : ""; *p && at + 1 < cap;) {   // with the {names} filled in
+        const char *value = NULL;
+        size_t len = strcspn(p, "}");
+        for (int i = 0; *p == '{' && i < cnt && !value; i++)
+            if (len == strlen(n[i]) + 1 && !strncmp(p + 1, n[i], len - 1)) value = v[i];
+        if (!value) out[at++] = *p++;
+        else at += (size_t)snprintf(out + at, cap - at, "%s", value), p += len + 1;
+        if (at >= cap) at = cap - 1;
+    }
+    out[at] = 0;
+    return at;
 }
 static int ui_clipboard(void *ctx, const char *utf8) { (void)ctx; (void)utf8; return 1; }
 
@@ -388,6 +399,50 @@ static int is(const char *key, const char *value) {
     return !strcmp(v, value);
 }
 
+static void clean_text(void) {
+    static const char *const both[][2] = {
+        {"a=candidate:1 1 UDP 2122317823 192.168.0.12 50312 typ host", "a=candidate:1 1 UDP 2122317823 <address> 50312 typ host"},
+        {"1.2.3.4:5000 <-> (10.0.0.1), 8.8.8.8.", "<address>:5000 <-> (<address>), <address>."},
+        {"peer=2001:db8::12:5 fe80::1%3 [::1]:80 ::ffff:1.2.3.4", "peer=<address> <address>%3 [<address>]:80 <address>"},
+        {"remote:2001:db8:0:1:2:3:4:5: refused", "remote:<address>: refused"},
+        {"GET https://play.example.net:7000/seat/v1/status failed", "GET https://<address>/seat/v1/status failed"},
+        {"http://1.2.3.4:7002, http://[2001:db8::1]:80/x", "http://<address>, http://<address>/x"},
+        {"https://github.com@evil.example.net/ https://notgithub.com/", "https://<address>/ https://<address>/"},
+        {"https://spyagentmp.infinitymp.dev/a https://api.github.com/b", NULL},
+        {"[12:30:11.250] 2026-12-26 12:30:11 Windows 10.0.26300, driver 32.0.15.7270, v1.1.1, 1.2.3.4.5", NULL},
+        {"std::string Foo::bar 1:2 ::", NULL}, {"", NULL},
+    };
+    char got[300];
+    for (size_t i = 0; i < sizeof both / sizeof both[0]; i++) {
+        mod_clean(both[i][0], got, sizeof got);
+        const char *want = both[i][1] ? both[i][1] : both[i][0];
+        if (strcmp(got, want)) fprintf(stderr, "FAIL mod_clean: %s\n  is     %s\n  not    %s\n", both[i][0], got, want), failures++;
+    }
+    mod_clean("::1 ::1", got, 6);   // no room: cut, never past the end
+    CHECK(!strcmp(got, "<addr"));
+
+    // a log: only this version's, line by line, and without what is too long for one
+    static const char from[] = "mtfmp-test-from.log", to[] = "mtfmp-test-to.log";
+    FILE *f = fopen(from, "wb");
+    CHECK(f != NULL);
+    if (!f) return;
+    fputs("MTFRecompMP 9.9.9 on mtf-recompiled\r\nfrom 1.2.3.4\r\n", f);
+    for (int i = 0; i < 5000; i++) fputs("5.6.7.8 ", f);
+    fputs("\nthe end", f);
+    fclose(f);
+    static char all[100000];
+    CHECK(!mod_clean_copy(from, to, "MTFRecompMP 9.9.8 on") && (f = fopen(to, "rb")) == NULL);
+    CHECK(mod_clean_copy(from, to, "MTFRecompMP 9.9.9 on") && (f = fopen(to, "rb")) != NULL);
+    if (f) {
+        all[fread(all, 1, sizeof all - 1, f)] = 0;
+        fclose(f);
+        CHECK(!strncmp(all, "MTFRecompMP 9.9.9 on mtf-recompiled\r\nfrom <address>\r\n<address> ", 57));
+        CHECK(!strstr(all, "5.6.7") && strstr(all, " (cut)\nthe end"));
+    }
+    remove(from), remove(to);
+    CHECK(!mod_clean_copy(from, to, NULL));   // there is none
+}
+
 // 9. A PIN stays with the place it is for, in the settings of 0.2.x
 static void test_accounts(void) {
     const char *infinity = "https://id.example", *one = "https://one.example", *two = "https://two.example";
@@ -444,7 +499,8 @@ static void test_accounts(void) {
 
 // One player of tests/online.py, with Infinity's library in dir.
 //   host     is on the server, and invites Bob until Bob plays there
-//   guest    has no server yet: takes the invitation
+//   guest    has a server that is gone: takes the invitation, to one that Infinity lists
+//   stale    is started to play on a server that Infinity doesn't list: told so, and stays where they were
 //   fresh    has no server yet, and Infinity lists some: gets the best one
 //   banned, nobody   can't play with Infinity, and is told why
 //   refused  is signed in, and this server doesn't let them in
@@ -453,13 +509,14 @@ static void test_accounts(void) {
 //   policy   plays on a server with accounts of its own, whose privacy policy changed
 static int online(const char *dir, const char *role, const char *server) {
     int host = !strcmp(role, "host"), guest = !strcmp(role, "guest"), fresh = !strcmp(role, "fresh");
+    const char *gone = "http://gone.localhost:9";
     const char *msg = NULL;
     char data[600], base[256], name[32], why[256];
     snprintf(g_tmp_dir, sizeof g_tmp_dir, "%s", dir);
     snprintf(data, sizeof data, "%s/data", dir);
     plat_setenv("MTFMP_DATA_DIR", data);
     plat_setenv("MTFMP_UPDATE_API", "http://127.0.0.1:9");
-    if (!guest && !fresh) fake_setting_set("seat", server);
+    if (!fresh) fake_setting_set("seat", guest ? gone : server);
     if (!strcmp(role, "policy")) {
         fake_setting_set("pin_name", "Rafa");
         fake_setting_set("pin", "222222");
@@ -491,13 +548,18 @@ static int online(const char *dir, const char *role, const char *server) {
         CHECK(!g_press);
     } else if (guest) {
         CHECK(page_says("Bob", 10000));
-        CHECK(seat_status(base, sizeof base, NULL, 0, NULL, 0) == SEAT_NONE);
+        CHECK(seat_status(base, sizeof base, NULL, 0, NULL, 0) != SEAT_SEATED && is("seat", gone));
         CHECK(says(g_friends_build_fn, "Invitations", 30000));
         g_press = "inv.*";    // Join
         CHECK(says(g_friends_build_fn, "Your friends", 100) && !g_press);
         CHECK(page_says("Seated and ready", 20000));
         CHECK(is("seat", server) && is("pin_name", "") && is("pin", ""));
+        CHECK(noticed("you play on test now") == 1 && !noticed("isn't in the server list"));
         plat_sleep_ms(5000);  // Ann sees it
+    } else if (!strcmp(role, "stale")) {
+        CHECK(page_says("Your friend plays on http://elsewhere.localhost:7999, which isn't in the server list.", 20000));
+        CHECK(noticed("plays on http://elsewhere.localhost:7999, which isn't in the server list") == 1);
+        CHECK(page_says("Seated and ready", 20000) && is("seat", server) && !noticed("you play on"));
     } else if (fresh) {
         CHECK(page_says("Seated and ready", 30000));
         CHECK(is("seat", server) && is("pin", ""));
@@ -505,6 +567,7 @@ static int online(const char *dir, const char *role, const char *server) {
     } else if (!strcmp(role, "banned")) {
         CHECK(seat_ticket_wait(20000) == 0);
         CHECK(page_says("banned", 10000));   // Infinity itself says it: no server is asked
+        CHECK(page_says("Signing out and in again may help.", 100));
         CHECK(seat_status(base, sizeof base, NULL, 0, NULL, 0) == SEAT_NO_PLAYER);
     } else if (!strcmp(role, "refused")) {
         CHECK(seat_ticket_wait(20000) == 0);
@@ -772,6 +835,10 @@ int main(int argc, char **argv) {
         CHECK(own_read(seat_url, &a) && !strcmp(a.name, "MarioTest") && strlen(a.pin) == 6);
     }
     CHECK(net_missing() && !net_player(NULL, 0));   // there is no library beside this test
+    // a bug report (build_plugin.py looks into it)
+    CHECK(g_bug_build_fn != NULL);
+    g_press = "bug.make";
+    if (g_bug_build_fn) CHECK(says(g_bug_build_fn, "Saved report archive: ", 10000) && !g_press);
     CHECK(g_ui_close_cb != NULL);
     if (g_ui_close_cb) g_ui_close_cb(g_ui_close_user);
 
@@ -780,6 +847,7 @@ int main(int argc, char **argv) {
     online_test_reset();
 
     test_accounts();
+    clean_text();
 
     if (failures) return 1;
     puts("mtfmp Phase 4 tests: ok");

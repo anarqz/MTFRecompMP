@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "ลองออกจากระบบแล้วเข้าสู่ระบบใหม่ อาจช่วยได้",
   "mtfmp.account.next_start": "MTFRecompMP: คุณออนไลน์อยู่แล้ว การเปลี่ยนบัญชีจะมีผลเมื่อเปิดเกมครั้งถัดไป",
   "mtfmp.friends.cancel": "ยกเลิก",
   "mtfmp.friends.invitations": "คำเชิญ",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "คุณอยู่บนเซิร์ฟเวอร์นั้นแล้ว มองหาเพื่อนของคุณในเกม",
   "mtfmp.server.list_failed": "อ่านรายชื่อเซิร์ฟเวอร์ไม่ได้ในตอนนี้",
   "mtfmp.server.looking": "กำลังค้นหาเซิร์ฟเวอร์...",
+  "mtfmp.server.moved": "MTFRecompMP: ตอนนี้คุณเล่นอยู่ที่ {server}",
   "mtfmp.server.next_start": "MTFRecompMP: คุณออนไลน์อยู่แล้ว จะใช้ {server} เมื่อเปิดเกมครั้งถัดไป",
   "mtfmp.server.not_ours": "เซิร์ฟเวอร์นั้นไม่ใช่ของเกมนี้",
   "mtfmp.server.official": "เซิร์ฟเวอร์ทางการ",
   "mtfmp.server.offline": "ไม่มีเซิร์ฟเวอร์ตอบสนองที่นั่น",
   "mtfmp.server.title": "เซิร์ฟเวอร์",
+  "mtfmp.server.unchecked": "เพื่อนของคุณเล่นอยู่ที่ {server} แต่อ่านรายชื่อเซิร์ฟเวอร์เพื่อตรวจสอบไม่ได้ ลองใหม่ภายหลัง",
+  "mtfmp.server.unlisted": "เพื่อนของคุณเล่นอยู่ที่ {server} ซึ่งไม่อยู่ในรายชื่อเซิร์ฟเวอร์ ถ้าคุณเชื่อถือ ให้พิมพ์ที่หน้าบัญชี",
   "mtfmp.server.use": "ใช้เซิร์ฟเวอร์นี้"
 }

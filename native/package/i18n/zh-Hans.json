@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "退出登录后重新登录可能会有帮助。",
   "mtfmp.account.next_start": "MTFRecompMP：你已经在线。账号的更改会在下次启动游戏时生效。",
   "mtfmp.friends.cancel": "取消",
   "mtfmp.friends.invitations": "邀请",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "你已经在那个服务器上了。请在游戏里找你的好友。",
   "mtfmp.server.list_failed": "暂时无法读取服务器列表。",
   "mtfmp.server.looking": "正在查找服务器…",
+  "mtfmp.server.moved": "MTFRecompMP：你现在在 {server} 上游戏。",
   "mtfmp.server.next_start": "MTFRecompMP：你已经在线。下次启动游戏时会使用 {server}。",
   "mtfmp.server.not_ours": "该服务器不适用于本游戏。",
   "mtfmp.server.official": "官方服务器",
   "mtfmp.server.offline": "该地址没有服务器响应。",
   "mtfmp.server.title": "服务器",
+  "mtfmp.server.unchecked": "你的好友在 {server} 上游戏，但暂时无法读取服务器列表来核对。请稍后再试。",
+  "mtfmp.server.unlisted": "你的好友在 {server} 上游戏，但它不在服务器列表中。如果你信任它，请在账号页面输入。",
   "mtfmp.server.use": "使用这个服务器"
 }

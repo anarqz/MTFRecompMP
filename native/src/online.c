@@ -617,7 +617,7 @@ int online_install(void) {
         if (g_api->override_symbol(kRegs[i].name, kWrapped[i])) n++;
         else mod_log("online: override of %s refused", kRegs[i].name);
     }
-    mod_log("online: %d/%d overrides registered (lobby=%s:%u, ca=%u bytes, acct=%#llx)",
+    mod_log("online: %d/%d overrides registered (lobby=npln://%s:%u, ca=%u bytes, acct=%#llx)",
             n, N_REGS, g_cfg.server, (unsigned)g_cfg.port, (unsigned)g_ca_len,
             (unsigned long long)account_id());
     return n;

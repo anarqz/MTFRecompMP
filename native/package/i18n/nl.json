@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Afmelden en weer aanmelden kan helpen.",
   "mtfmp.account.next_start": "MTFRecompMP: je bent al online. De wijziging van je account geldt vanaf de volgende keer dat je het spel start.",
   "mtfmp.friends.cancel": "Annuleren",
   "mtfmp.friends.invitations": "Uitnodigingen",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Je bent al op die server. Zoek je vriend in het spel.",
   "mtfmp.server.list_failed": "De serverlijst kan nu niet worden gelezen.",
   "mtfmp.server.looking": "Servers zoeken…",
+  "mtfmp.server.moved": "MTFRecompMP: je speelt nu op {server}.",
   "mtfmp.server.next_start": "MTFRecompMP: je bent al online. Bij de volgende start van het spel wordt {server} gebruikt.",
   "mtfmp.server.not_ours": "Die server is niet voor dit spel.",
   "mtfmp.server.official": "Officiële servers",
   "mtfmp.server.offline": "Daar antwoordt geen server.",
   "mtfmp.server.title": "Server",
+  "mtfmp.server.unchecked": "Je vriend speelt op {server}, maar de serverlijst kan niet worden gelezen om hem te controleren. Probeer het later opnieuw.",
+  "mtfmp.server.unlisted": "Je vriend speelt op {server}, die niet in de serverlijst staat. Als je hem vertrouwt, typ hem dan op de accountpagina.",
   "mtfmp.server.use": "Deze server gebruiken"
 }

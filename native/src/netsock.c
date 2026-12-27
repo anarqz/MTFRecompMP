@@ -1153,7 +1153,7 @@ static int route_name(const char *label, const char *node, const char **out_node
     if (kind == HOST_NPLN && g_cfg.mode == MTFMP_ONLINE && online_lobby(host, hcap, port, pcap)) {
         *out_node = host;
         if (out_service && is_default_lobby_service(*out_service)) *out_service = port;
-        mod_trace("net: %s \"%.100s\" -> lobby %s:%s", label, node, host,
+        mod_trace("net: %s \"%.100s\" -> lobby npln://%s:%s", label, node, host,
                   (out_service && *out_service) ? *out_service : port);
         return 0;
     }

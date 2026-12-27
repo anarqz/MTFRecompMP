@@ -86,7 +86,7 @@ static void use_lobby(const char *lobby) {
         *colon = 0;
     }
     if (host[0] && online_set_lobby(host, (uint16_t)port))
-        mod_log("seat: lobby endpoint set to %s:%u", host, port);
+        mod_log("seat: lobby endpoint set to npln://%s:%u", host, port);
 }
 
 static int session_copy(char *sid, size_t icap, char *skey, size_t kcap) {

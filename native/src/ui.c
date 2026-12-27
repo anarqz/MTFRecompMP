@@ -10,6 +10,8 @@
 #include "infinity_update.h"
 #include "plat.h"
 
+#include "parts/src/os.h"   // infinity-sdk: files
+
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -169,38 +171,50 @@ static InfinityReport g_bug;
 static void bug_job(void *arg) {
     (void)arg;
     const char *mod = g_api && g_api->mod_dir ? g_api->mod_dir : ".";
-    char server[256] = "", facts[512], path[8][700];
+    enum { FILES = 5 };
+    char server[256] = "", shown[400], facts[600], folder[600], from[1000], path[FILES][700];
     seat_status(server, sizeof server, NULL, 0, NULL, 0);
     OwnAccount own;
     own_read(server, &own);
-    static const struct { const char *file, *in_zip; uint32_t flags; } kFiles[8] = {   // from the mod's folder
-        {"mtfmp.log", "mtfmp.log", 0},
-        {"../../logs/mtf.log", "mtf-recompiled/mtf.log", 0},
-        {"../../mtf.ini", "mtf-recompiled/mtf.ini", 0},
-        {"../../logs/mtf.1.log", "mtf-recompiled/mtf.1.log", INFINITY_REPORT_IF_ROOM},
-        {"../../logs/mtf.2.log", "mtf-recompiled/mtf.2.log", INFINITY_REPORT_IF_ROOM},
-        {"../../mtfmp-crash.log", "crash/mtfmp-crash.log", 0},
-        {"../../mtfmp-crash-*", "crash/", INFINITY_REPORT_IF_ROOM},
-        {"../../logs/perf/run.prof", "perf/run.prof", INFINITY_REPORT_IF_ROOM},
+    // From the mod's folder. Players put the report into a public issue: only logs of this version go in, and only copies
+    // without addresses, which are in the mod's data folder until the zip is made.
+    static const char kOurs[] = "MTFRecompMP " MTFMP_VERSION " on mtf-recompiled";
+    static const struct { const char *file, *in_zip, *has; uint32_t flags; } kFiles[FILES] = {
+        {"mtfmp.log", "mtfmp.log", kOurs, 0},
+        {"../../logs/mtf.log", "mtf-recompiled/mtf.log", kOurs, 0},
+        {"../../mtf.ini", "mtf-recompiled/mtf.ini", NULL, 0},
+        {"../../logs/mtf.1.log", "mtf-recompiled/mtf.1.log", kOurs, INFINITY_REPORT_IF_ROOM},
+        {"../../logs/mtf.2.log", "mtf-recompiled/mtf.2.log", kOurs, INFINITY_REPORT_IF_ROOM},
     };
-    InfinityReportFile files[8];
-    for (int i = 0; i < 8; i++) {
-        snprintf(path[i], sizeof path[i], "%s/%s", mod, kFiles[i].file);
-        files[i] = (InfinityReportFile){path[i], kFiles[i].in_zip, kFiles[i].flags};
+    InfinityReportFile files[FILES];
+    int n = 0;
+    if (!plat_getenv("MTFMP_DATA_DIR", folder, sizeof folder) || !folder[0]) plat_user_data_dir(folder, sizeof folder, "mtfmp");
+    plat_mkdirs(folder);
+    for (int i = 0; i < FILES; i++) {
+        snprintf(from, sizeof from, "%s/%s", mod, kFiles[i].file);
+        snprintf(path[n], sizeof path[n], "%s/bug-%d-%d.log", folder, g_cfg.slot, n);
+        if (!mod_clean_copy(from, path[n], kFiles[i].has)) continue;
+        files[n] = (InfinityReportFile){path[n], kFiles[i].in_zip, kFiles[i].flags};
+        n++;
     }
+    mod_clean(server, shown, sizeof shown);
     snprintf(facts, sizeof facts, "mtf-recompiled: %s\nServer: %s\nDebug mode: %s",
-             g_api && g_api->port_version ? g_api->port_version : "?", server[0] ? server : "none", g_cfg.verbose ? "on" : "off");
+             g_api && g_api->port_version ? g_api->port_version : "?", shown[0] ? shown : "none", g_cfg.verbose ? "on" : "off");
     const char *secrets[2] = {own.pin, g_cfg.ticket};
     char logs[700];
     snprintf(logs, sizeof logs, "%s/../../logs", mod);
     InfinityReportConfig c = {
-        .size = sizeof c, .file_count = 8, .id = "mtfmp", .name = "MTFRecompMP", .version = MTFMP_VERSION,
+        .size = sizeof c, .file_count = (uint32_t)n, .id = "mtfmp", .name = "MTFRecompMP", .version = MTFMP_VERSION,
         .issues = "https://github.com/anarqz/MTFRecompMP/issues/new?template=bug_report.yml&labels=bug",
         .facts = facts, .secrets = secrets, .secret_count = 2, .files = files, .folder = logs,
     };
+#ifdef MTFMP_TESTING
+    c.to_folder = 1, c.folder = folder;   // not on the desktop of whoever runs the tests
+#endif
     memset(&g_bug, 0, sizeof g_bug);
     g_bug.size = sizeof g_bug;
     if (!infinity_report_make(&c, &g_bug)) mod_log("bug report: %s", g_bug.error);
+    for (int i = 0; i < n; i++) infp_os_remove(path[i]);
     memset(&own, 0, sizeof own);
     atomic_store(&g_bug_state, BUG_DONE);
     ui_invalidate();

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1
+
+- Joining a friend, or taking an invitation, changes your server only to one that is in Infinity's server list, and the
+  game then names it. When the friend plays on another one, nothing changes and the game shows its address: if you trust
+  that server, type it on the Account page yourself. The same goes for a server that the game is started with.
+- The Account page says that signing out and in again may help when Infinity doesn't let an account play.
+- The bug report has no IP addresses and no community server's address in it, and only the logs of the version you play.
+  Crash and profile files of older versions stay out of it. The log files themselves do have addresses, and so have the
+  reports of 0.3.0 and older: don't post those.
+- Server: unchanged but for its version.
+
 ## 0.3.0
 
 - Sign in with your Infinity account: through the Infinity Launcher you are signed in already, and without it once with

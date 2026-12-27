@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Potser ajuda tancar la sessió i tornar-la a iniciar.",
   "mtfmp.account.next_start": "MTFRecompMP: ja estàs jugant en línia. El canvi de compte s'aplicarà la pròxima vegada que obris el joc.",
   "mtfmp.friends.cancel": "Cancel·la",
   "mtfmp.friends.invitations": "Invitacions",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Ja ets en aquest servidor. Busca el teu amic dins del joc.",
   "mtfmp.server.list_failed": "Ara no es pot llegir la llista de servidors.",
   "mtfmp.server.looking": "Cercant servidors...",
+  "mtfmp.server.moved": "MTFRecompMP: ara jugues a {server}.",
   "mtfmp.server.next_start": "MTFRecompMP: ja estàs jugant en línia. {server} es farà servir la pròxima vegada que obris el joc.",
   "mtfmp.server.not_ours": "Aquest servidor no és d'aquest joc.",
   "mtfmp.server.official": "Servidors oficials",
   "mtfmp.server.offline": "Allà no respon cap servidor.",
   "mtfmp.server.title": "Servidor",
+  "mtfmp.server.unchecked": "El teu amic juga a {server}, però no es pot llegir la llista de servidors per comprovar-lo. Torna-ho a provar més tard.",
+  "mtfmp.server.unlisted": "El teu amic juga a {server}, que no és a la llista de servidors. Si hi confies, escriu-lo a la pàgina del compte.",
   "mtfmp.server.use": "Fes servir aquest servidor"
 }

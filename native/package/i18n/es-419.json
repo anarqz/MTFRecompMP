@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Puede ayudar cerrar sesión y volver a iniciarla.",
   "mtfmp.account.next_start": "MTFRecompMP: ya estás jugando en línea. El cambio de cuenta se aplicará la próxima vez que abras el juego.",
   "mtfmp.friends.cancel": "Cancelar",
   "mtfmp.friends.invitations": "Invitaciones",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Ya estás en ese servidor. Busca a tu amigo en el juego.",
   "mtfmp.server.list_failed": "No se puede leer la lista de servidores ahora.",
   "mtfmp.server.looking": "Buscando servidores...",
+  "mtfmp.server.moved": "MTFRecompMP: ahora juegas en {server}.",
   "mtfmp.server.next_start": "MTFRecompMP: ya estás jugando en línea. La próxima vez que abras el juego se usará {server}.",
   "mtfmp.server.not_ours": "Ese servidor no es para este juego.",
   "mtfmp.server.official": "Servidores oficiales",
   "mtfmp.server.offline": "Ningún servidor responde ahí.",
   "mtfmp.server.title": "Servidor",
+  "mtfmp.server.unchecked": "Tu amigo juega en {server}, pero no se puede leer la lista de servidores para comprobarlo. Inténtalo más tarde.",
+  "mtfmp.server.unlisted": "Tu amigo juega en {server}, que no está en la lista de servidores. Si confías en él, escríbelo en la página de la cuenta.",
   "mtfmp.server.use": "Usar este servidor"
 }

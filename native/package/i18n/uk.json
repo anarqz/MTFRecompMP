@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Може допомогти вийти й увійти знову.",
   "mtfmp.account.next_start": "MTFRecompMP: ви вже в мережі. Зміна облікового запису набуде чинності під час наступного запуску гри.",
   "mtfmp.friends.cancel": "Скасувати",
   "mtfmp.friends.invitations": "Запрошення",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Ви вже на цьому сервері. Знайдіть друга в грі.",
   "mtfmp.server.list_failed": "Список серверів зараз не вдається прочитати.",
   "mtfmp.server.looking": "Пошук серверів...",
+  "mtfmp.server.moved": "MTFRecompMP: тепер ви граєте на {server}.",
   "mtfmp.server.next_start": "MTFRecompMP: ви вже граєте в мережі. Під час наступного запуску гри буде використано {server}.",
   "mtfmp.server.not_ours": "Цей сервер не для цієї гри.",
   "mtfmp.server.official": "Офіційні сервери",
   "mtfmp.server.offline": "За цією адресою жоден сервер не відповідає.",
   "mtfmp.server.title": "Сервер",
+  "mtfmp.server.unchecked": "Ваш друг грає на {server}, але список серверів не вдається прочитати, щоб його перевірити. Спробуйте пізніше.",
+  "mtfmp.server.unlisted": "Ваш друг грає на {server}, якого немає у списку серверів. Якщо ви йому довіряєте, введіть його на сторінці облікового запису.",
   "mtfmp.server.use": "Використати цей сервер"
 }

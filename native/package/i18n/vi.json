@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Đăng xuất rồi đăng nhập lại có thể giúp ích.",
   "mtfmp.account.next_start": "MTFRecompMP: bạn đang trực tuyến rồi. Thay đổi tài khoản có hiệu lực từ lần mở trò chơi tiếp theo.",
   "mtfmp.friends.cancel": "Hủy",
   "mtfmp.friends.invitations": "Lời mời",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Bạn đang ở máy chủ đó rồi. Hãy tìm bạn của mình trong trò chơi.",
   "mtfmp.server.list_failed": "Hiện không thể đọc danh sách máy chủ.",
   "mtfmp.server.looking": "Đang tìm máy chủ...",
+  "mtfmp.server.moved": "MTFRecompMP: bây giờ bạn chơi trên {server}.",
   "mtfmp.server.next_start": "MTFRecompMP: bạn đang trực tuyến rồi. Lần mở trò chơi tiếp theo sẽ dùng {server}.",
   "mtfmp.server.not_ours": "Máy chủ đó không dành cho trò chơi này.",
   "mtfmp.server.official": "Máy chủ chính thức",
   "mtfmp.server.offline": "Không có máy chủ nào phản hồi ở đó.",
   "mtfmp.server.title": "Máy chủ",
+  "mtfmp.server.unchecked": "Bạn của bạn chơi trên {server}, nhưng không thể đọc danh sách máy chủ để kiểm tra. Hãy thử lại sau.",
+  "mtfmp.server.unlisted": "Bạn của bạn chơi trên {server}, không có trong danh sách máy chủ. Nếu bạn tin tưởng máy chủ đó, hãy nhập nó ở trang tài khoản.",
   "mtfmp.server.use": "Dùng máy chủ này"
 }

@@ -1,4 +1,5 @@
 {
+  "mtfmp.account.held": "Vielleicht hilft es, dich ab- und wieder anzumelden.",
   "mtfmp.account.next_start": "MTFRecompMP: Du bist schon online. Die Änderung an deinem Konto gilt ab dem nächsten Spielstart.",
   "mtfmp.friends.cancel": "Abbrechen",
   "mtfmp.friends.invitations": "Einladungen",
@@ -41,10 +42,13 @@
   "mtfmp.server.here": "Du bist schon auf diesem Server. Suche im Spiel nach deinem Freund.",
   "mtfmp.server.list_failed": "Die Serverliste kann gerade nicht gelesen werden.",
   "mtfmp.server.looking": "Suche nach Servern …",
+  "mtfmp.server.moved": "MTFRecompMP: Du spielst jetzt auf {server}.",
   "mtfmp.server.next_start": "MTFRecompMP: Du bist schon online. Ab dem nächsten Spielstart wird {server} benutzt.",
   "mtfmp.server.not_ours": "Dieser Server ist nicht für dieses Spiel.",
   "mtfmp.server.official": "Offizielle Server",
   "mtfmp.server.offline": "Dort antwortet kein Server.",
   "mtfmp.server.title": "Server",
+  "mtfmp.server.unchecked": "Dein Freund spielt auf {server}, aber die Serverliste kann gerade nicht gelesen werden, um ihn zu prüfen. Versuche es später noch einmal.",
+  "mtfmp.server.unlisted": "Dein Freund spielt auf {server}. Der Server steht nicht in der Serverliste. Wenn du ihm vertraust, gib ihn auf der Kontoseite ein.",
   "mtfmp.server.use": "Diesen Server benutzen"
 }
