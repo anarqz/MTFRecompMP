@@ -48,7 +48,7 @@
   "mtfmp.server.official": "Resmi sunucular",
   "mtfmp.server.offline": "Orada yanıt veren bir sunucu yok.",
   "mtfmp.server.title": "Sunucu",
-  "mtfmp.server.unchecked": "Arkadaşın {server} üzerinde oynuyor, ama denetlemek için sunucu listesi okunamıyor. Daha sonra yeniden dene.",
-  "mtfmp.server.unlisted": "Arkadaşın {server} üzerinde oynuyor, ama bu sunucu listede yok. Güveniyorsan hesap sayfasında yaz.",
+  "mtfmp.server.unchecked": "{server} sunucusunu denetlemek için sunucu listesi okunamıyor, bu yüzden hiçbir şey değişmedi. Daha sonra yeniden dene.",
+  "mtfmp.server.unlisted": "{server} sunucu listesinde yok, bu yüzden hiçbir şey değişmedi. Güveniyorsan hesap sayfasında yaz.",
   "mtfmp.server.use": "Bu sunucuyu kullan"
 }

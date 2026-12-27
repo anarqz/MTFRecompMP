@@ -45,6 +45,10 @@ void net_apply(void);                   // seat_apply, on the worker
 // What the last question to the network or a server came to, for the page that asked. 0: nothing to say.
 int net_note(char *text, size_t cap);
 void net_note_set(const char *text);    // NULL: gone
+// The same about a server that the player was to go to and wasn't taken to. It has the address, for typing it on the
+// Account page, so it stays until that page was opened again after it was seen there.
+int net_unfollowed(char *text, size_t cap, int seen);
+void net_unfollowed_old(void);          // the Account page opens
 
 // ---- own.c: a server's own accounts. They stay in the settings where 0.2.x kept them (acct.<key>.*, and pin_name, pin
 // and consent18 for the server in use), so an older version finds them again.

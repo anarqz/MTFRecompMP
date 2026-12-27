@@ -497,11 +497,20 @@ static void test_accounts(void) {
     CHECK(strlen(list) == 16);                       // only Infinity's is still kept
 }
 
+static int opens(MtfUiBuildFn build, const char *text) {   // the page is opened, and says this at once
+    g_fake_builder.opened = 1;
+    g_said[0] = 0;
+    build(&g_fake_builder, g_account_build_user);
+    g_fake_builder.opened = 0;
+    return strstr(g_said, text) != NULL;
+}
+
 // One player of tests/online.py, with Infinity's library in dir.
 //   host     is on the server, and invites Bob until Bob plays there
 //   guest    has a server that is gone: takes the invitation, to one that Infinity lists
 //   stale    is started to play on a server that Infinity doesn't list: told so, and stays where they were
-//   fresh    has no server yet, and Infinity lists some: gets the best one
+//   official is started to play on the official server: taken there though the list can't be read
+//   fresh    has no server yet, and Infinity lists some: gets the best one. Is started as stale is
 //   banned, nobody   can't play with Infinity, and is told why
 //   refused  is signed in, and this server doesn't let them in
 //   wrong    has a wrong PIN on a server with accounts of its own
@@ -509,14 +518,14 @@ static void test_accounts(void) {
 //   policy   plays on a server with accounts of its own, whose privacy policy changed
 static int online(const char *dir, const char *role, const char *server) {
     int host = !strcmp(role, "host"), guest = !strcmp(role, "guest"), fresh = !strcmp(role, "fresh");
-    const char *gone = "http://gone.localhost:9";
+    const char *gone = "http://gone.localhost:9", *elsewhere = "http://elsewhere.localhost:7999 isn't in the server list, so nothing changed.";
     const char *msg = NULL;
     char data[600], base[256], name[32], why[256];
     snprintf(g_tmp_dir, sizeof g_tmp_dir, "%s", dir);
     snprintf(data, sizeof data, "%s/data", dir);
     plat_setenv("MTFMP_DATA_DIR", data);
     plat_setenv("MTFMP_UPDATE_API", "http://127.0.0.1:9");
-    if (!fresh) fake_setting_set("seat", guest ? gone : server);
+    if (!fresh) fake_setting_set("seat", guest || !strcmp(role, "official") ? gone : server);
     if (!strcmp(role, "policy")) {
         fake_setting_set("pin_name", "Rafa");
         fake_setting_set("pin", "222222");
@@ -557,13 +566,21 @@ static int online(const char *dir, const char *role, const char *server) {
         CHECK(noticed("you play on test now") == 1 && !noticed("isn't in the server list"));
         plat_sleep_ms(5000);  // Ann sees it
     } else if (!strcmp(role, "stale")) {
-        CHECK(page_says("Your friend plays on http://elsewhere.localhost:7999, which isn't in the server list.", 20000));
-        CHECK(noticed("plays on http://elsewhere.localhost:7999, which isn't in the server list") == 1);
+        for (int t = 0; t < 20000 && !noticed(elsewhere); t += 100) plat_sleep_ms(100);
+        CHECK(noticed(elsewhere) == 1);
+        // the address is there until the Account page, where it can be typed, was open with it
+        CHECK(opens(g_friends_build_fn, elsewhere) && opens(g_friends_build_fn, elsewhere));
+        CHECK(opens(g_account_build_fn, elsewhere) && page_says(elsewhere, 100));
+        CHECK(!opens(g_account_build_fn, elsewhere) && !opens(g_friends_build_fn, elsewhere));
         CHECK(page_says("Seated and ready", 20000) && is("seat", server) && !noticed("you play on"));
+    } else if (!strcmp(role, "official")) {
+        CHECK(page_says("Seated and ready", 20000) && is("seat", server));
+        CHECK(noticed("you play on test now") == 1 && !noticed("server list"));
     } else if (fresh) {
         CHECK(page_says("Seated and ready", 30000));
         CHECK(is("seat", server) && is("pin", ""));
         CHECK(page_says("Down, and official", 100) && page_says("test, 1/50, ", 100));
+        CHECK(noticed(elsewhere) == 1 && page_says(elsewhere, 100));   // the first server didn't wipe it
     } else if (!strcmp(role, "banned")) {
         CHECK(seat_ticket_wait(20000) == 0);
         CHECK(page_says("banned", 10000));   // Infinity itself says it: no server is asked

@@ -48,7 +48,7 @@
   "mtfmp.server.official": "Zerbitzari ofizialak",
   "mtfmp.server.offline": "Ez du zerbitzaririk erantzuten han.",
   "mtfmp.server.title": "Zerbitzaria",
-  "mtfmp.server.unchecked": "Zure laguna {server} zerbitzarian ari da, baina ezin da zerbitzarien zerrenda irakurri hura egiaztatzeko. Saiatu geroago.",
-  "mtfmp.server.unlisted": "Zure laguna {server} zerbitzarian ari da, eta ez dago zerbitzarien zerrendan. Fidagarria bada, idatzi kontuaren orrian.",
+  "mtfmp.server.unchecked": "Ezin da zerbitzarien zerrenda irakurri {server} egiaztatzeko, beraz ez da ezer aldatu. Saiatu geroago.",
+  "mtfmp.server.unlisted": "{server} ez dago zerbitzarien zerrendan, beraz ez da ezer aldatu. Fidagarria bada, idatzi kontuaren orrian.",
   "mtfmp.server.use": "Erabili zerbitzari hau"
 }

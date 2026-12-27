@@ -68,9 +68,10 @@ static Infinity *hold(void) {
 }
 
 // ---- Account
-static void say_note(const MtfUiBuilder *b) {
+static void say_note(const MtfUiBuilder *b, int account) {
     char note[512];
     if (net_note(note, sizeof note)) b->text(b, MTF_UI_TONE_WARN, note);
+    if (net_unfollowed(note, sizeof note, account)) b->text(b, MTF_UI_TONE_WARN, note);
 }
 
 static void say_missing(const MtfUiBuilder *b) {
@@ -185,7 +186,7 @@ static void server_part(const MtfUiBuilder *b, const char *server, const char *w
     int failed, n = net_servers(list, NET_SERVERS, &failed), any = 0;
     b->section(b, T(K("mtfmp.server.title", "Server")));
     seat_part(b, server, why, state);
-    say_note(b);
+    say_note(b, 1);
     const char *choose[1] = {T(K("mtfmp.account.choose", "Choose"))};
     if (!n) b->text(b, MTF_UI_TONE_DIM, failed || net_missing() ? T(K("mtfmp.server.list_failed", "The server list can't be read right now."))
                                                : T(K("mtfmp.server.looking", "Looking for servers...")));
@@ -222,7 +223,7 @@ static void server_part(const MtfUiBuilder *b, const char *server, const char *w
 static void account_page(const MtfUiBuilder *b) {
     char server[256], why[256];
     int state = seat_status(server, sizeof server, NULL, 0, why, sizeof why);
-    if (b->opened) net_note_set(NULL);
+    if (b->opened) net_note_set(NULL), net_unfollowed_old();
     net_look();
     if (seat_kind() == SEAT_KIND_OWN) own_part(b, server);
     else infinity_part(b);
@@ -294,7 +295,7 @@ static void friends_page(const MtfUiBuilder *b) {
         }
         invitations(b, inf);
     }
-    say_note(b);
+    say_note(b, 0);
     name_field(b, "fr.add_name", T(K("mtfmp.friends.add", "Add a friend")), T(K("mtfmp.friends.add_hint", "Enter gamertag")), add_name, (int)sizeof add_name);
     char act_name[32] = "";
     int act = 0;   // 1 add or accept, 2 decline or take back, 3 join, 4 invite

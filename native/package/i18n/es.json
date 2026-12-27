@@ -48,7 +48,7 @@
   "mtfmp.server.official": "Servidores oficiales",
   "mtfmp.server.offline": "Ningún servidor responde ahí.",
   "mtfmp.server.title": "Servidor",
-  "mtfmp.server.unchecked": "Tu amigo juega en {server}, pero no se puede leer la lista de servidores para comprobarlo. Inténtalo más tarde.",
-  "mtfmp.server.unlisted": "Tu amigo juega en {server}, que no está en la lista de servidores. Si confías en él, escríbelo en la página de la cuenta.",
+  "mtfmp.server.unchecked": "No se puede leer la lista de servidores para comprobar {server}, así que no ha cambiado nada. Inténtalo más tarde.",
+  "mtfmp.server.unlisted": "{server} no está en la lista de servidores, así que no ha cambiado nada. Si confías en él, escríbelo en la página de la cuenta.",
   "mtfmp.server.use": "Usar este servidor"
 }

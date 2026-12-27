@@ -49,12 +49,14 @@ MOD_ID = "mtfmp"
 GAME_ID = "mtfrecompmp"          # at Infinity
 # The App ID of the mod's app on Infinity's site: no secret. (The game's id alone does for infinity-dev, not for Infinity.)
 APP_ID = "app_mtfrecompmp_84bbec86b8d90c90774f7d15"
+OFFICIAL_SERVER = "https://mtfrecompmp.infinitymp.dev"   # a friend is followed there also when the server list can't be read
 MOD_NAME = "MTFRecompMP"
 MOD_REPO = "anarqz/MTFRecompMP"   # the updater's GitHub repo
 RUNTIME_NAME = "mtf-recompiled"
 ENV = "MTFMP"
 PRODUCT = [*modcore.product_defines(id=MOD_ID, game=GAME_ID),
-           *parts.defines(id=MOD_ID, name=MOD_NAME, repo=MOD_REPO, env=ENV), f'-D{ENV}_APP_ID="{APP_ID}"']
+           *parts.defines(id=MOD_ID, name=MOD_NAME, repo=MOD_REPO, env=ENV), f'-D{ENV}_APP_ID="{APP_ID}"',
+           f'-D{ENV}_OFFICIAL_SERVER="{OFFICIAL_SERVER}"']
 
 SOURCES = [
     "plugin.c",

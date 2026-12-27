@@ -136,7 +136,7 @@ def run(player_exe, library, server_exe, dev_exe):
         lists = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lists)
         threading.Thread(target=lists.serve_forever, daemon=True).start()
         try:
-            network = start("network", [dev_exe, "servers", GAME], stdin=subprocess.PIPE)
+            network = start("network", [dev_exe, "servers", GAME, "Ann", "Bob", "Cid", "Dan", "Moe", "Eve"], stdin=subprocess.PIPE)
             answers("http://127.0.0.1:7461/", network)
 
             def tell(line):
@@ -174,14 +174,16 @@ def run(player_exe, library, server_exe, dev_exe):
                 folder.mkdir()
                 shutil.copy2(library, folder / library.name)
                 me = [player_exe, "online", folder, role, own_at if role in ("policy", "wrong") else SEAT]
-                if role not in ("guest", "fresh", "stale"):
+                if role not in ("guest", "fresh", "stale", "official"):
                     return start(role, [dev_exe, "play", player, *me])
-                more = {"INFINITY_PLAY": "http://elsewhere.localhost:7999"} if role == "stale" else {}
+                more = {"INFINITY_PLAY": "http://elsewhere.localhost:7999"} if role in ("fresh", "stale") else {}
+                if role == "official":
+                    more = {"INFINITY_PLAY": SEAT, "MTFMP_TEST_OFFICIAL": SEAT}
                 return start(role, me, env=dict(env, **more, INFINITY_IDENTITY="http://127.0.0.1:7461", INFINITY_RECORDS="http://127.0.0.1:7464",
-                             INFINITY_BEHOLDER=f"http://127.0.0.1:{lists.server_port}", INFINITY_ACCOUNTS_DIR=str(tmp / "infinity-dev" / player.lower())))
+                             INFINITY_BEHOLDER="http://127.0.0.1:9" if role == "official" else f"http://127.0.0.1:{lists.server_port}", INFINITY_ACCOUNTS_DIR=str(tmp / "infinity-dev" / player.lower())))
 
             wrong = []
-            for together in ([("Ann", "host"), ("Bob", "guest"), ("Dan", "stale")], [("Cid", "banned"), ("new", "nobody"), ("Dan", "fresh")], [("Dan", "leaves"), ("new", "policy"), ("new", "wrong")], [("Bob", "refused")]):
+            for together in ([("Ann", "host"), ("Bob", "guest"), ("Moe", "stale"), ("Eve", "official")], [("Cid", "banned"), ("new", "nobody"), ("Dan", "fresh")], [("Dan", "leaves"), ("new", "policy"), ("new", "wrong")], [("Bob", "refused")]):
                 if ("Bob", "refused") in together:   # this server's own ban
                     key = (data / "keys" / "lobby-tokens.txt").read_text(encoding="utf-8").split()[0]
                     assert ask(SEAT + "/seat/v1/lobby/bans", {"bans": [{"name": "Bob", "reason": "test"}]}, key)[0] // 100 == 2
@@ -196,7 +198,7 @@ def run(player_exe, library, server_exe, dev_exe):
                 if p.poll() is not None:
                     wrong.append(name)
             said = {f.stem: f.read_text(encoding="utf-8", errors="replace") for f in logs.glob("*.log")}
-            for role in ("host", "guest", "banned", "nobody", "fresh", "leaves", "policy", "wrong", "refused", "stale"):
+            for role in ("host", "guest", "banned", "nobody", "fresh", "leaves", "policy", "wrong", "refused", "stale", "official"):
                 print("".join(line + "\n" for line in said[role].splitlines() if line.startswith(role + ": ")), end="")
             ids = [re.search(r"id ([0-9a-f]{16})", said[r]) for r in ("host", "guest")]
             if not all(ids) or [i[1] for i in ids] != ["32fb745da74052c6", "47661b0023185395"]:   # Ann's and Bob's since 0.1.0

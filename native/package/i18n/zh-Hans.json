@@ -48,7 +48,7 @@
   "mtfmp.server.official": "官方服务器",
   "mtfmp.server.offline": "该地址没有服务器响应。",
   "mtfmp.server.title": "服务器",
-  "mtfmp.server.unchecked": "你的好友在 {server} 上游戏，但暂时无法读取服务器列表来核对。请稍后再试。",
-  "mtfmp.server.unlisted": "你的好友在 {server} 上游戏，但它不在服务器列表中。如果你信任它，请在账号页面输入。",
+  "mtfmp.server.unchecked": "无法读取服务器列表来核对 {server}，因此没有任何更改。请稍后再试。",
+  "mtfmp.server.unlisted": "{server} 不在服务器列表中，因此没有任何更改。如果你信任它，请在账号页面输入。",
   "mtfmp.server.use": "使用这个服务器"
 }

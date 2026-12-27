@@ -48,7 +48,7 @@
   "mtfmp.server.official": "Serveurs officiels",
   "mtfmp.server.offline": "Aucun serveur ne répond à cette adresse.",
   "mtfmp.server.title": "Serveur",
-  "mtfmp.server.unchecked": "Ton ami joue sur {server}, mais la liste des serveurs est illisible pour le vérifier. Réessaie plus tard.",
-  "mtfmp.server.unlisted": "Ton ami joue sur {server}, qui n'est pas dans la liste des serveurs. Si tu lui fais confiance, saisis-le sur la page du compte.",
+  "mtfmp.server.unchecked": "Impossible de lire la liste des serveurs pour vérifier {server}, donc rien n'a changé. Réessaie plus tard.",
+  "mtfmp.server.unlisted": "{server} n'est pas dans la liste des serveurs, donc rien n'a changé. Si tu lui fais confiance, saisis-le sur la page du compte.",
   "mtfmp.server.use": "Utiliser ce serveur"
 }

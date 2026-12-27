@@ -48,7 +48,7 @@
   "mtfmp.server.official": "Server resmi",
   "mtfmp.server.offline": "Tidak ada server yang menjawab di sana.",
   "mtfmp.server.title": "Server",
-  "mtfmp.server.unchecked": "Temanmu bermain di {server}, tetapi daftar server tidak bisa dibaca untuk memeriksanya. Coba lagi nanti.",
-  "mtfmp.server.unlisted": "Temanmu bermain di {server}, yang tidak ada di daftar server. Jika kamu memercayainya, ketik di halaman akun.",
+  "mtfmp.server.unchecked": "Daftar server tidak bisa dibaca untuk memeriksa {server}, jadi tidak ada yang berubah. Coba lagi nanti.",
+  "mtfmp.server.unlisted": "{server} tidak ada di daftar server, jadi tidak ada yang berubah. Jika kamu memercayainya, ketik di halaman akun.",
   "mtfmp.server.use": "Pakai server ini"
 }

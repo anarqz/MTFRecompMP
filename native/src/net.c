@@ -69,7 +69,10 @@ int net_post_text(void (*job)(void *), const char *text) {
 // ---- what there is to say
 static PlatLock g_lock = PLAT_LOCK_INIT;   // everything below
 static char g_note[512], g_pass_why[256];
-static char g_follow[256];                 // where a friend plays, until the server list was looked at
+static char g_unfollowed[512];             // a server the player wasn't taken to, with its address: until it was read
+static int g_unfollowed_seen;
+static char g_follow[256];                 // where a friend plays, until the server list was looked at,
+static uint64_t g_follow_from;             // since when
 static NetServer g_servers[NET_SERVERS];
 static int g_nservers, g_list_failed;
 static atomic_int g_measuring;
@@ -85,6 +88,26 @@ void net_note_set(const char *text) {
     snprintf(g_note, sizeof g_note, "%s", text ? text : "");
     plat_unlock(&g_lock);
     ui_invalidate();
+}
+
+int net_unfollowed(char *text, size_t cap, int seen) {
+    plat_lock(&g_lock);
+    snprintf(text, cap, "%s", g_unfollowed);
+    g_unfollowed_seen |= seen;
+    plat_unlock(&g_lock);
+    return text[0] != 0;
+}
+static void unfollowed_set(const char *text) {
+    plat_lock(&g_lock);
+    snprintf(g_unfollowed, sizeof g_unfollowed, "%s", text);
+    g_unfollowed_seen = 0;
+    plat_unlock(&g_lock);
+    ui_invalidate();
+}
+void net_unfollowed_old(void) {
+    plat_lock(&g_lock);
+    if (g_unfollowed_seen) g_unfollowed[0] = 0;
+    plat_unlock(&g_lock);
 }
 
 // ---- the library
@@ -219,17 +242,18 @@ static void measure(void *arg) {
     ui_invalidate();
 }
 
-// Whom the player follows plays there. Not taken: failed, the list can't be read; else it isn't in the list.
+// Where the player was to go, to a friend or as the game was started. Not taken: failed, the list can't be read; else it
+// isn't in the list.
 static void not_followed(const char *base, int failed) {
     static const MtfmpText kTexts[2] = {
-        {K("mtfmp.server.unlisted", "Your friend plays on {server}, which isn't in the server list. If you trust it, type it on the Account page.")},
-        {K("mtfmp.server.unchecked", "Your friend plays on {server}, but the server list can't be read to check it. Try again later.")},
+        {K("mtfmp.server.unlisted", "{server} isn't in the server list, so nothing changed. If you trust it, type it on the Account page.")},
+        {K("mtfmp.server.unchecked", "The server list can't be read to check {server}, so nothing changed. Try again later.")},
     };
-    char shown[128], text[sizeof g_note];
+    char shown[128], text[sizeof g_unfollowed];
     snprintf(shown, sizeof shown, "%.120s", base);
     mtfmp_trf(NULL, text, sizeof text, kTexts[failed].key, kTexts[failed].en, "server", shown, NULL);
+    unfollowed_set(text);
     mtfmp_notice(12, kTexts[failed].key, kTexts[failed].en, "server", shown, NULL);
-    net_note_set(text);
 }
 
 static void on_listings(Infinity *inf, const InfinityEvent *e) {
@@ -269,12 +293,21 @@ static void on_listings(Infinity *inf, const InfinityEvent *e) {
     if (k && !atomic_exchange(&g_measuring, 1) && !plat_thread_start(measure, NULL)) atomic_store(&g_measuring, 0);
 }
 
+static int own_official(const char *base) {   // the official server, which the mod knows by itself
+#ifdef MTFMP_TESTING
+    char official[256];
+    if (plat_getenv("MTFMP_TEST_OFFICIAL", official, sizeof official)) return !strcmp(base, official);
+#endif
+    return !strcmp(base, MTFMP_OFFICIAL_SERVER);
+}
+
 static void in_use(char *base, size_t cap) {   // "": there is none yet
     char seat[256];
     if (!own_setting("seat", "MTFMP_SEAT", seat, sizeof seat) || !seatapi_base(seat, base, cap)) base[0] = 0;
 }
 
-static void choose(const char *address, int follows) {
+enum { BY_HAND, FOLLOWS, FIRST };   // FIRST: by itself, for a player who has none
+static void choose(const char *address, int how) {
     char base[256], before[256];   // before: the server in use until now
     SeatApiStatus st;
     memset(&st, 0, sizeof st);
@@ -291,6 +324,7 @@ static void choose(const char *address, int follows) {
         return;
     }
     net_note_set(NULL);
+    if (how != FIRST) unfollowed_set("");
     in_use(before, sizeof before);
     own_select(base, st.identity);
     mod_log("server: %s (%s) is chosen", base, st.name);
@@ -300,15 +334,15 @@ static void choose(const char *address, int follows) {
     if (seat_apply() < 0)
         mtfmp_notice(10, K("mtfmp.server.next_start", "MTFRecompMP: you are online already. The next start of the game uses {server}."),
                      "server", st.name[0] ? st.name : base, NULL);
-    else if (follows && strcmp(before, base))
+    else if (how == FOLLOWS && strcmp(before, base))
         mtfmp_notice(10, K("mtfmp.server.moved", "MTFRecompMP: you play on {server} now."), "server", st.name[0] ? st.name : base, NULL);
     ui_invalidate();
 }
-static void choose_job(void *address) { choose(address, 0); }
-static void follow_job(void *address) { choose(address, 1); }
-static void first_job(void *address) {   // for a player who still has none
+static void choose_job(void *address) { choose(address, BY_HAND); }
+static void follow_job(void *address) { choose(address, FOLLOWS); }
+static void first_job(void *address) {
     char seat[256];
-    if (!own_setting("seat", "MTFMP_SEAT", seat, sizeof seat)) choose(address, 0);
+    if (!own_setting("seat", "MTFMP_SEAT", seat, sizeof seat)) choose(address, FIRST);
 }
 
 void net_choose(const char *address) {
@@ -319,7 +353,7 @@ void net_choose(const char *address) {
 }
 
 // INFINITY_EV_PLAY: a friend's or an inviter's client named this address, or whoever started the game. It is anybody's, so
-// it is taken only when Infinity lists it: on_listings goes on.
+// it is taken only when Infinity lists it (on_listings goes on), or when it is the official server.
 static void follow(Infinity *inf, const char *address) {
     char base[256], here[256];
     in_use(here, sizeof here);
@@ -327,10 +361,23 @@ static void follow(Infinity *inf, const char *address) {
         net_choose(address);   // which says so
         return;
     }
+    const int official = own_official(base);
     plat_lock(&g_lock);
-    snprintf(g_follow, sizeof g_follow, "%s", base);
+    snprintf(g_follow, sizeof g_follow, "%s", official ? "" : base);
+    g_follow_from = plat_ms();
     plat_unlock(&g_lock);
-    infinity_browse(inf);   // the list, at most ten seconds old
+    if (official) net_post_text(follow_job, base);   // known without the list
+    else infinity_browse(inf);   // the list, at most ten seconds old
+}
+
+// A list that never comes: nobody is moved minutes later.
+static void follow_ends(void) {
+    enum { MOST = 30000 };
+    char to[sizeof g_follow] = "";
+    plat_lock(&g_lock);
+    if (g_follow[0] && plat_ms() - g_follow_from > MOST) memcpy(to, g_follow, sizeof to), g_follow[0] = 0;
+    plat_unlock(&g_lock);
+    if (to[0]) not_followed(to, 1);
 }
 
 // ---- what Infinity tells
@@ -403,6 +450,7 @@ static void events(void *arg) {
             on_event(inf, &e);
             e.size = sizeof e;
         }
+        follow_ends();
         plat_sleep_ms(50);
     }
 }

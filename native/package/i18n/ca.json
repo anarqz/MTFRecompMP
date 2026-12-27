@@ -48,7 +48,7 @@
   "mtfmp.server.official": "Servidors oficials",
   "mtfmp.server.offline": "Allà no respon cap servidor.",
   "mtfmp.server.title": "Servidor",
-  "mtfmp.server.unchecked": "El teu amic juga a {server}, però no es pot llegir la llista de servidors per comprovar-lo. Torna-ho a provar més tard.",
-  "mtfmp.server.unlisted": "El teu amic juga a {server}, que no és a la llista de servidors. Si hi confies, escriu-lo a la pàgina del compte.",
+  "mtfmp.server.unchecked": "No es pot llegir la llista de servidors per comprovar {server}, així que no ha canviat res. Torna-ho a provar més tard.",
+  "mtfmp.server.unlisted": "{server} no és a la llista de servidors, així que no ha canviat res. Si hi confies, escriu-lo a la pàgina del compte.",
   "mtfmp.server.use": "Fes servir aquest servidor"
 }
